@@ -1,916 +1,153 @@
 <!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Achtergrond Toevoegen aan Afbeelding</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        /* Popup styling */
-        .popup-overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.7);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        
-        .popup-content {
-            background-color: white;
-            border-radius: 12px;
-            width: 90%;
-            max-width: 900px;
-            max-height: 90vh;
-            overflow: auto;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            padding: 25px;
-        }
-        
-        .popup-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #4b6cb7;
-        }
-        
-        .popup-title {
-            font-size: 1.8rem;
-            color: #182848;
-            margin: 0;
-        }
-        
-        .close-popup {
-            background: none;
-            border: none;
-            font-size: 2rem;
-            color: #666;
-            cursor: pointer;
-            padding: 0;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            transition: all 0.3s;
-        }
-        
-        .close-popup:hover {
-            background-color: #f0f0f0;
-            color: #182848;
-        }
-        
-        .positioning-container {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        .positioning-canvas-container {
-            position: relative;
-            width: 100%;
-            height: 500px;
-            border: 2px solid #e0e5f0;
-            border-radius: 10px;
-            overflow: hidden;
-            background-color: #f8f9ff;
-        }
-        
-        #positionCanvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-            cursor: move;
-        }
-        
-        .position-controls {
-            background-color: #f8f9ff;
-            padding: 20px;
-            border-radius: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .control-btn {
-            background-color: #4b6cb7;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .control-btn:hover {
-            background-color: #3a5aa3;
-            transform: translateY(-2px);
-        }
-        
-        .control-btn.reset {
-            background-color: #e74c3c;
-        }
-        
-        .control-btn.reset:hover {
-            background-color: #c0392b;
-        }
-        
-        .control-btn.download {
-            background: linear-gradient(to right, #2ecc71, #27ae60);
-            padding: 12px 30px;
-            font-size: 1.1rem;
-        }
-        
-        .control-btn.download:hover {
-            background: linear-gradient(to right, #27ae60, #219653);
-        }
-        
-        .slider-control {
-            flex: 1;
-            min-width: 200px;
-        }
-        
-        .slider-control label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #182848;
-        }
-        
-        .slider-row {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        
-        .size-value {
-            min-width: 60px;
-            font-weight: 600;
-            color: #182848;
-        }
-        
-        .instructions-popup {
-            background-color: #e8f4ff;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 4px solid #4b6cb7;
-            margin-top: 10px;
-        }
-        
-        .instructions-popup h4 {
-            color: #182848;
-            margin-bottom: 8px;
-        }
-        
-        .instructions-popup p {
-            margin-bottom: 5px;
-            font-size: 0.9rem;
-        }
-        
-        @media (max-width: 768px) {
-            .position-controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            
-            .slider-control {
-                min-width: 100%;
-            }
-            
-            .popup-content {
-                padding: 15px;
-            }
-            
-            .positioning-canvas-container {
-                height: 400px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <header>
-            <h1>Achtergrond Toevoegen aan Afbeelding</h1>
-            <p class="subtitle">Upload een afbeelding zonder achtergrond en een achtergrondafbeelding - positioneer en download het resultaat</p>
-        </header>
-        
-        <div class="main-content">
-            <div class="upload-section">
-                <div class="upload-box" id="foregroundBox">
-                    <h3>Voorgrondafbeelding</h3>
-                    <p>Upload een afbeelding zonder achtergrond (PNG met transparantie werkt het beste)</p>
-                    <div class="image-preview" id="foregroundPreview">
-                        <span>Nog niet geüpload</span>
-                    </div>
-                    <button class="upload-btn" id="foregroundBtn">Kies Voorgrond</button>
-                    <input type="file" id="foregroundInput" class="file-input" accept="image/png, image/jpeg">
-                    <div class="upload-status" id="foregroundStatus"></div>
-                </div>
-                
-                <div class="upload-box" id="backgroundBox">
-                    <h3>Achtergrondafbeelding</h3>
-                    <p>Upload de achtergrond die je wilt toevoegen</p>
-                    <div class="image-preview" id="backgroundPreview">
-                        <span>Nog niet geüpload</span>
-                    </div>
-                    <button class="upload-btn" id="backgroundBtn">Kies Achtergrond</button>
-                    <input type="file" id="backgroundInput" class="file-input" accept="image/png, image/jpeg, image/jpg">
-                    <div class="upload-status" id="backgroundStatus"></div>
-                </div>
-            </div>
-            
-            <div class="loader" id="combineLoader"></div>
-            
-            <div class="result-section">
-                <h2 class="section-title">Voorbeeld van het resultaat</h2>
-                <div class="result-container">
-                    <canvas id="resultCanvas"></canvas>
-                </div>
-                
-                <div class="download-info" id="downloadInfo" style="display: none;">
-                    <h4>✅ Afbeelding klaar voor positionering!</h4>
-                    <p>Beide afbeeldingen zijn geüpload. Klik op de knop hieronder om de voorgrond te positioneren.</p>
-                    <div class="manual-download">
-                        <button class="button download-btn" id="positionBtn">Positioneer & Download</button>
-                    </div>
-                </div>
-                
-                <div class="automatic-notice" id="readyNotice" style="display: none;">
-                    ✅ Beide afbeeldingen zijn geüpload! Klik op "Positioneer & Download" om het resultaat aan te passen en te downloaden.
-                </div>
-            </div>
-            
-            <div class="info-box">
-                <div class="info-title">Hoe werkt het?</div>
-                <div class="info-text">
-                    <ol style="padding-left: 20px;">
-                        <li><strong>Upload een voorgrondafbeelding</strong> zonder achtergrond (PNG met transparantie werkt het beste).</li>
-                        <li><strong>Upload een achtergrondafbeelding</strong> waar je achter de voorgrondafbeelding wilt plaatsen.</li>
-                        <li><strong>Positioneer:</strong> Klik op "Positioneer & Download" om de voorgrond te verplaatsen en groter/kleiner te maken.</li>
-                        <li><strong>Download:</strong> Pas de voorgrond aan zoals je wilt en klik op "Klaar & Download" om het resultaat op te slaan.</li>
-                    </ol>
-                    <p style="margin-top: 15px;"><strong>Tip:</strong> In de popup kun je de voorgrondafbeelding slepen om te verplaatsen en de grootte aanpassen met de schuifregelaar.</p>
-                </div>
-            </div>
-        </div>
-        
-        <footer>
-            <p><a href="index.html" style="color: #4b6cb7; text-decoration: none;">← Terug naar startpagina</a> | Achtergrond Toevoegen &copy; 2023 | Werkt volledig in je browser</p>
-        </footer>
-    </div>
-    
-    <!-- Popup voor positionering -->
-    <div class="popup-overlay" id="popupOverlay">
-        <div class="popup-content">
-            <div class="popup-header">
-                <h2 class="popup-title">Positioneer Voorgrondafbeelding</h2>
-                <button class="close-popup" id="closePopup">×</button>
-            </div>
-            
-            <div class="positioning-container">
-                <div class="instructions-popup">
-                    <h4>Instructies:</h4>
-                    <p>• <strong>Slepen:</strong> Klik en sleep om de voorgrondafbeelding te verplaatsen</p>
-                    <p>• <strong>Grootte:</strong> Gebruik de schuifregelaar om de voorgrond groter of kleiner te maken</p>
-                    <p>• <strong>Reset:</strong> Klik op "Reset Positie" om terug te gaan naar de beginpositie</p>
-                </div>
-                
-                <div class="positioning-canvas-container">
-                    <canvas id="positionCanvas"></canvas>
-                </div>
-                
-                <div class="position-controls">
-                    <div class="slider-control">
-                        <label for="sizeSlider">Voorgrond Grootte</label>
-                        <div class="slider-row">
-                            <input type="range" min="10" max="200" value="80" class="slider" id="sizeSlider">
-                            <span class="size-value" id="sizeValue">80%</span>
-                        </div>
-                    </div>
-                    
-                    <button class="control-btn" id="centerBtn">
-                        <span>🔲</span> Centreer
-                    </button>
-                    
-                    <button class="control-btn reset" id="resetBtn">
-                        <span>🔄</span> Reset Positie
-                    </button>
-                    
-                    <button class="control-btn download" id="finalDownloadBtn">
-                        <span>⬇️</span> Klaar & Download
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // DOM elementen
-        const foregroundInput = document.getElementById('foregroundInput');
-        const backgroundInput = document.getElementById('backgroundInput');
-        const foregroundBtn = document.getElementById('foregroundBtn');
-        const backgroundBtn = document.getElementById('backgroundBtn');
-        const foregroundPreview = document.getElementById('foregroundPreview');
-        const backgroundPreview = document.getElementById('backgroundPreview');
-        const foregroundStatus = document.getElementById('foregroundStatus');
-        const backgroundStatus = document.getElementById('backgroundStatus');
-        const foregroundBox = document.getElementById('foregroundBox');
-        const backgroundBox = document.getElementById('backgroundBox');
-        const resultCanvas = document.getElementById('resultCanvas');
-        const combineLoader = document.getElementById('combineLoader');
-        const downloadInfo = document.getElementById('downloadInfo');
-        const positionBtn = document.getElementById('positionBtn');
-        const readyNotice = document.getElementById('readyNotice');
-        const popupOverlay = document.getElementById('popupOverlay');
-        const closePopup = document.getElementById('closePopup');
-        const positionCanvas = document.getElementById('positionCanvas');
-        const sizeSlider = document.getElementById('sizeSlider');
-        const sizeValue = document.getElementById('sizeValue');
-        const centerBtn = document.getElementById('centerBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const finalDownloadBtn = document.getElementById('finalDownloadBtn');
-        
-        const ctx = resultCanvas.getContext('2d');
-        const positionCtx = positionCanvas.getContext('2d');
-        
-        // Variabelen om afbeeldingen op te slaan
-        let foregroundImage = null;
-        let backgroundImage = null;
-        let combineInProgress = false;
-        let isExampleImage = true;
-        
-        // Variabelen voor positionering
-        let foregroundX = 0;
-        let foregroundY = 0;
-        let foregroundScale = 0.8;
-        let isDragging = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let originalForegroundX = 0;
-        let originalForegroundY = 0;
-        let canvasWidth = 0;
-        let canvasHeight = 0;
-        
-        // Stel canvasgrootte in
-        function setupCanvas() {
-            resultCanvas.width = 600;
-            resultCanvas.height = 400;
-            
-            // Teken een standaard achtergrondpatroon
-            ctx.fillStyle = '#f5f5f5';
-            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
-            
-            // Teken een rasterpatroon
-            ctx.strokeStyle = '#ddd';
-            ctx.lineWidth = 1;
-            
-            // Verticale lijnen
-            for (let x = 0; x <= resultCanvas.width; x += 20) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, resultCanvas.height);
-                ctx.stroke();
-            }
-            
-            // Horizontale lijnen
-            for (let y = 0; y <= resultCanvas.height; y += 20) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(resultCanvas.width, y);
-                ctx.stroke();
-            }
-            
-            // Voeg tekst toe
-            ctx.fillStyle = '#999';
-            ctx.font = '16px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('Upload beide afbeeldingen om te beginnen', resultCanvas.width/2, resultCanvas.height/2);
-        }
-        
-        // Initialiseer canvas
-        setupCanvas();
-        
-        // Event listeners voor knoppen
-        foregroundBtn.addEventListener('click', () => {
-            foregroundInput.click();
-        });
-        
-        backgroundBtn.addEventListener('click', () => {
-            backgroundInput.click();
-        });
-        
-        // Event listener voor voorgrondafbeelding
-        foregroundInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            
-            // Markeer dat dit geen voorbeeldafbeelding is
-            isExampleImage = false;
-            
-            // Toon uploadstatus
-            foregroundStatus.textContent = "Bezig met uploaden...";
-            foregroundStatus.className = "upload-status status-waiting";
-            foregroundBox.classList.add('active');
-            
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                foregroundImage = new Image();
-                foregroundImage.onload = function() {
-                    // Toon voorbeeld
-                    foregroundPreview.innerHTML = '';
-                    const img = document.createElement('img');
-                    img.src = event.target.result;
-                    foregroundPreview.appendChild(img);
-                    
-                    // Update status
-                    foregroundStatus.textContent = "✅ Klaar!";
-                    foregroundStatus.className = "upload-status status-success";
-                    
-                    // Controleer of beide afbeeldingen geladen zijn
-                    checkAndCombineImages();
-                };
-                foregroundImage.onerror = function() {
-                    foregroundStatus.textContent = "❌ Fout bij laden afbeelding";
-                    foregroundStatus.className = "upload-status";
-                    foregroundImage = null;
-                };
-                foregroundImage.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-        
-        // Event listener voor achtergrondafbeelding
-        backgroundInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            
-            // Markeer dat dit geen voorbeeldafbeelding is
-            isExampleImage = false;
-            
-            // Toon uploadstatus
-            backgroundStatus.textContent = "Bezig met uploaden...";
-            backgroundStatus.className = "upload-status status-waiting";
-            backgroundBox.classList.add('active');
-            
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                backgroundImage = new Image();
-                backgroundImage.onload = function() {
-                    // Toon voorbeeld
-                    backgroundPreview.innerHTML = '';
-                    const img = document.createElement('img');
-                    img.src = event.target.result;
-                    backgroundPreview.appendChild(img);
-                    
-                    // Update status
-                    backgroundStatus.textContent = "✅ Klaar!";
-                    backgroundStatus.className = "upload-status status-success";
-                    
-                    // Controleer of beide afbeeldingen geladen zijn
-                    checkAndCombineImages();
-                };
-                backgroundImage.onerror = function() {
-                    backgroundStatus.textContent = "❌ Fout bij laden afbeelding";
-                    backgroundStatus.className = "upload-status";
-                    backgroundImage = null;
-                };
-                backgroundImage.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-        
-        // Controleer of beide afbeeldingen geladen zijn en combineer ze
-        function checkAndCombineImages() {
-            if (foregroundImage && backgroundImage && !combineInProgress) {
-                combineInProgress = true;
-                combineLoader.classList.add('show');
-                
-                // Korte vertraging om gebruiker te laten zien wat er gebeurt
-                setTimeout(() => {
-                    combineImages();
-                    combineInProgress = false;
-                    combineLoader.classList.remove('show');
-                    
-                    // Toon positioneer knop alleen als het GEEN voorbeeldafbeelding is
-                    if (!isExampleImage) {
-                        downloadInfo.style.display = 'block';
-                        readyNotice.style.display = 'block';
-                    } else {
-                        // Voor voorbeeldafbeeldingen, toon alleen de melding
-                        readyNotice.style.display = 'block';
-                        readyNotice.innerHTML = "✅ Voorbeeld geladen! Upload nu je eigen afbeeldingen om te kunnen positioneren en downloaden.";
-                        readyNotice.style.backgroundColor = "rgba(255, 193, 7, 0.1)";
-                        readyNotice.style.border = "1px solid #ffc107";
-                        readyNotice.style.color = "#856404";
-                    }
-                }, 800);
-            }
-        }
-        
-        // Combineer de afbeeldingen (toon alleen voorbeeld)
-        function combineImages() {
-            if (!foregroundImage || !backgroundImage) return;
-            
-            // Bereken de schaal voor de voorgrondafbeelding
-            // We willen dat de voorgrondafbeelding goed past in het canvas
-            foregroundScale = Math.min(
-                resultCanvas.width / foregroundImage.width * 0.8,
-                resultCanvas.height / foregroundImage.height * 0.8
-            );
-            
-            const newWidth = foregroundImage.width * foregroundScale;
-            const newHeight = foregroundImage.height * foregroundScale;
-            
-            // Centreer de voorgrondafbeelding
-            foregroundX = (resultCanvas.width - newWidth) / 2;
-            foregroundY = (resultCanvas.height - newHeight) / 2;
-            
-            // Teken op het resultaat canvas
-            drawCombinedImage(resultCanvas, ctx);
-        }
-        
-        // Teken gecombineerde afbeelding op een canvas
-        function drawCombinedImage(canvas, context) {
-            if (!foregroundImage || !backgroundImage) return;
-            
-            // Pas canvasgrootte aan aan de achtergrondafbeelding
-            canvas.width = backgroundImage.width;
-            canvas.height = backgroundImage.height;
-            
-            // Teken de achtergrond
-            context.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
-            
-            // Bereken nieuwe grootte op basis van schaal
-            const newWidth = foregroundImage.width * foregroundScale;
-            const newHeight = foregroundImage.height * foregroundScale;
-            
-            // Teken de voorgrondafbeelding
-            context.drawImage(foregroundImage, foregroundX, foregroundY, newWidth, newHeight);
-        }
-        
-        // Event listener voor positioneer knop
-        positionBtn.addEventListener('click', () => {
-            if (!foregroundImage || !backgroundImage || isExampleImage) {
-                showStatusMessage("Upload eerst je eigen afbeeldingen om te kunnen positioneren", true);
-                return;
-            }
-            
-            openPositioningPopup();
-        });
-        
-        // Open popup voor positionering
-        function openPositioningPopup() {
-            // Stel canvasgrootte in
-            canvasWidth = backgroundImage.width;
-            canvasHeight = backgroundImage.height;
-            
-            // Pas position canvas aan aan popup grootte
-            const containerWidth = document.querySelector('.positioning-canvas-container').clientWidth;
-            const containerHeight = document.querySelector('.positioning-canvas-container').clientHeight;
-            
-            // Bereken schaal om canvas in container te passen
-            const scaleX = containerWidth / canvasWidth;
-            const scaleY = containerHeight / canvasHeight;
-            const scale = Math.min(scaleX, scaleY, 1);
-            
-            positionCanvas.width = canvasWidth * scale;
-            positionCanvas.height = canvasHeight * scale;
-            
-            // Schaal ook de voorgrond positie
-            const scaledForegroundX = foregroundX * scale;
-            const scaledForegroundY = foregroundY * scale;
-            const scaledForegroundScale = foregroundScale * scale;
-            
-            // Teken afbeelding op position canvas
-            positionCtx.clearRect(0, 0, positionCanvas.width, positionCanvas.height);
-            positionCtx.drawImage(backgroundImage, 0, 0, positionCanvas.width, positionCanvas.height);
-            
-            // Teken voorgrond
-            const newWidth = foregroundImage.width * scaledForegroundScale;
-            const newHeight = foregroundImage.height * scaledForegroundScale;
-            positionCtx.drawImage(foregroundImage, scaledForegroundX, scaledForegroundY, newWidth, newHeight);
-            
-            // Stel slider in
-            sizeSlider.value = foregroundScale * 100;
-            sizeValue.textContent = Math.round(foregroundScale * 100) + "%";
-            
-            // Toon popup
-            popupOverlay.style.display = 'flex';
-            
-            // Voeg event listeners toe voor slepen
-            setupDragging();
-        }
-        
-        // Sluit popup
-        closePopup.addEventListener('click', () => {
-            popupOverlay.style.display = 'none';
-        });
-        
-        // Sluit popup als er buiten geklikt wordt
-        popupOverlay.addEventListener('click', (e) => {
-            if (e.target === popupOverlay) {
-                popupOverlay.style.display = 'none';
-            }
-        });
-        
-        // Stel slepen functionaliteit in
-        function setupDragging() {
-            positionCanvas.addEventListener('mousedown', startDragging);
-            positionCanvas.addEventListener('touchstart', startDraggingTouch);
-            
-            document.addEventListener('mousemove', drag);
-            document.addEventListener('touchmove', dragTouch);
-            
-            document.addEventListener('mouseup', stopDragging);
-            document.addEventListener('touchend', stopDragging);
-        }
-        
-        // Start slepen (muis)
-        function startDragging(e) {
-            const rect = positionCanvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            
-            // Controleer of er op de voorgrondafbeelding wordt geklikt
-            const scaleFactor = positionCanvas.width / canvasWidth;
-            const scaledForegroundWidth = foregroundImage.width * foregroundScale * scaleFactor;
-            const scaledForegroundHeight = foregroundImage.height * foregroundScale * scaleFactor;
-            const scaledForegroundX = foregroundX * scaleFactor;
-            const scaledForegroundY = foregroundY * scaleFactor;
-            
-            if (x >= scaledForegroundX && x <= scaledForegroundX + scaledForegroundWidth &&
-                y >= scaledForegroundY && y <= scaledForegroundY + scaledForegroundHeight) {
-                isDragging = true;
-                dragStartX = x;
-                dragStartY = y;
-                originalForegroundX = foregroundX;
-                originalForegroundY = foregroundY;
-                positionCanvas.style.cursor = 'grabbing';
-            }
-        }
-        
-        // Start slepen (touch)
-        function startDraggingTouch(e) {
-            if (e.touches.length === 1) {
-                const rect = positionCanvas.getBoundingClientRect();
-                const x = e.touches[0].clientX - rect.left;
-                const y = e.touches[0].clientY - rect.top;
-                
-                // Controleer of er op de voorgrondafbeelding wordt geklikt
-                const scaleFactor = positionCanvas.width / canvasWidth;
-                const scaledForegroundWidth = foregroundImage.width * foregroundScale * scaleFactor;
-                const scaledForegroundHeight = foregroundImage.height * foregroundScale * scaleFactor;
-                const scaledForegroundX = foregroundX * scaleFactor;
-                const scaledForegroundY = foregroundY * scaleFactor;
-                
-                if (x >= scaledForegroundX && x <= scaledForegroundX + scaledForegroundWidth &&
-                    y >= scaledForegroundY && y <= scaledForegroundY + scaledForegroundHeight) {
-                    e.preventDefault();
-                    isDragging = true;
-                    dragStartX = x;
-                    dragStartY = y;
-                    originalForegroundX = foregroundX;
-                    originalForegroundY = foregroundY;
-                    positionCanvas.style.cursor = 'grabbing';
-                }
-            }
-        }
-        
-        // Slepen (muis)
-        function drag(e) {
-            if (!isDragging) return;
-            
-            const rect = positionCanvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            
-            const scaleFactor = canvasWidth / positionCanvas.width;
-            const dx = (x - dragStartX) * scaleFactor;
-            const dy = (y - dragStartY) * scaleFactor;
-            
-            foregroundX = originalForegroundX + dx;
-            foregroundY = originalForegroundY + dy;
-            
-            updatePositionCanvas();
-        }
-        
-        // Slepen (touch)
-        function dragTouch(e) {
-            if (!isDragging || e.touches.length !== 1) return;
-            
-            e.preventDefault();
-            const rect = positionCanvas.getBoundingClientRect();
-            const x = e.touches[0].clientX - rect.left;
-            const y = e.touches[0].clientY - rect.top;
-            
-            const scaleFactor = canvasWidth / positionCanvas.width;
-            const dx = (x - dragStartX) * scaleFactor;
-            const dy = (y - dragStartY) * scaleFactor;
-            
-            foregroundX = originalForegroundX + dx;
-            foregroundY = originalForegroundY + dy;
-            
-            updatePositionCanvas();
-        }
-        
-        // Stop slepen
-        function stopDragging() {
-            isDragging = false;
-            positionCanvas.style.cursor = 'move';
-        }
-        
-        // Update position canvas
-        function updatePositionCanvas() {
-            // Teken opnieuw
-            const scale = positionCanvas.width / canvasWidth;
-            
-            positionCtx.clearRect(0, 0, positionCanvas.width, positionCanvas.height);
-            positionCtx.drawImage(backgroundImage, 0, 0, positionCanvas.width, positionCanvas.height);
-            
-            const scaledForegroundWidth = foregroundImage.width * foregroundScale * scale;
-            const scaledForegroundHeight = foregroundImage.height * foregroundScale * scale;
-            const scaledForegroundX = foregroundX * scale;
-            const scaledForegroundY = foregroundY * scale;
-            
-            positionCtx.drawImage(foregroundImage, scaledForegroundX, scaledForegroundY, scaledForegroundWidth, scaledForegroundHeight);
-            
-            // Update ook het voorbeeld op de hoofdpagina
-            drawCombinedImage(resultCanvas, ctx);
-        }
-        
-        // Event listener voor grootte slider
-        sizeSlider.addEventListener('input', () => {
-            foregroundScale = sizeSlider.value / 100;
-            sizeValue.textContent = sizeSlider.value + "%";
-            updatePositionCanvas();
-        });
-        
-        // Event listener voor centreer knop
-        centerBtn.addEventListener('click', () => {
-            // Bereken nieuwe grootte
-            const newWidth = foregroundImage.width * foregroundScale;
-            const newHeight = foregroundImage.height * foregroundScale;
-            
-            // Centreer
-            foregroundX = (canvasWidth - newWidth) / 2;
-            foregroundY = (canvasHeight - newHeight) / 2;
-            
-            updatePositionCanvas();
-            showStatusMessage("Voorgrond gecentreerd");
-        });
-        
-        // Event listener voor reset knop
-        resetBtn.addEventListener('click', () => {
-            // Reset naar oorspronkelijke positie en grootte
-            foregroundScale = Math.min(
-                canvasWidth / foregroundImage.width * 0.8,
-                canvasHeight / foregroundImage.height * 0.8
-            );
-            
-            const newWidth = foregroundImage.width * foregroundScale;
-            const newHeight = foregroundImage.height * foregroundScale;
-            
-            foregroundX = (canvasWidth - newWidth) / 2;
-            foregroundY = (canvasHeight - newHeight) / 2;
-            
-            sizeSlider.value = foregroundScale * 100;
-            sizeValue.textContent = Math.round(foregroundScale * 100) + "%";
-            
-            updatePositionCanvas();
-            showStatusMessage("Positie gereset");
-        });
-        
-        // Event listener voor download knop in popup
-        finalDownloadBtn.addEventListener('click', () => {
-            // Download de afbeelding
-            downloadImage();
-            
-            // Sluit popup
-            popupOverlay.style.display = 'none';
-        });
-        
-        // Download de gecombineerde afbeelding
-        function downloadImage() {
-            if (!foregroundImage || !backgroundImage) return;
-            
-            // Maak een tijdelijk canvas voor download
-            const downloadCanvas = document.createElement('canvas');
-            const downloadCtx = downloadCanvas.getContext('2d');
-            
-            // Stel canvasgrootte in op achtergrondgrootte
-            downloadCanvas.width = canvasWidth;
-            downloadCanvas.height = canvasHeight;
-            
-            // Teken de gecombineerde afbeelding
-            downloadCtx.drawImage(backgroundImage, 0, 0, downloadCanvas.width, downloadCanvas.height);
-            
-            const newWidth = foregroundImage.width * foregroundScale;
-            const newHeight = foregroundImage.height * foregroundScale;
-            
-            downloadCtx.drawImage(foregroundImage, foregroundX, foregroundY, newWidth, newHeight);
-            
-            // Maak een tijdelijk linkelement
-            const link = document.createElement('a');
-            link.download = `achtergrond-toegevoegd-${new Date().getTime()}.png`;
-            link.href = downloadCanvas.toDataURL('image/png');
-            
-            // Simuleer een klik op de link om download te starten
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            // Toon downloadbevestiging
-            showStatusMessage("Afbeelding gedownload!", false, "#2ecc71");
-        }
-        
-        // Toon statusbericht
-        function showStatusMessage(message, isError = false, bgColor = null) {
-            // Verwijder bestaande statusberichten
-            const existingMessages = document.querySelectorAll('.status-message');
-            existingMessages.forEach(msg => msg.remove());
-            
-            // Maak nieuw statusbericht
-            const statusMessage = document.createElement('div');
-            statusMessage.className = 'status-message';
-            statusMessage.textContent = message;
-            
-            if (bgColor) {
-                statusMessage.style.backgroundColor = bgColor;
-            } else if (isError) {
-                statusMessage.style.backgroundColor = '#e74c3c';
-            }
-            
-            document.body.appendChild(statusMessage);
-            
-            // Verberg na 3 seconden
-            setTimeout(() => {
-                statusMessage.style.animation = 'slideIn 0.3s ease-out reverse';
-                setTimeout(() => statusMessage.remove(), 300);
-            }, 3000);
-        }
-        
-        // Voeg een voorbeeldafbeeldingen toe voor demonstratie
-        window.addEventListener('load', function() {
-            // Voorbeeldafbeeldingen
-            const exampleForeground = new Image();
-            exampleForeground.onload = function() {
-                // Toon voorbeeld in de preview
-                foregroundPreview.innerHTML = '';
-                const img = document.createElement('img');
-                img.src = exampleForeground.src;
-                foregroundPreview.appendChild(img);
-                foregroundImage = exampleForeground;
-                
-                // Update status
-                foregroundStatus.textContent = "Voorbeeld geladen";
-                foregroundStatus.className = "upload-status";
-                foregroundBox.classList.add('active');
-                
-                // Controleer of beide afbeeldingen geladen zijn
-                checkAndCombineImages();
-            };
-            // Een eenvoudige ster als voorbeeldvoorgrond
-            exampleForeground.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSJ1cmwoI2dyYWRpZW50MCkiLz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnQwIiB4MT0iMTAwIiB5MT0iMCIgeDI9IjEwMCIgeTI9IjIwMCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgo8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8cGF0aCBkPSJNMTUwIDc1TDEwMCAxMEw1MCA3NUw1IDg1TDU1IDE0MEw1MCAyMTBMMTAwIDE3NUwxNTAgMjEwTDE0NSAxNDBMMTk1IDg1TDE1MCA3NVoiIGZpbGw9IiMxODI4NDgiLz4KPC9zdmc+Cg==";
-            
-            // Voorbeeldachtergrond
-            const exampleBackground = new Image();
-            exampleBackground.onload = function() {
-                // Toon voorbeeld in de preview
-                backgroundPreview.innerHTML = '';
-                const img = document.createElement('img');
-                img.src = exampleBackground.src;
-                backgroundPreview.appendChild(img);
-                backgroundImage = exampleBackground;
-                
-                // Update status
-                backgroundStatus.textContent = "Voorbeeld geladen";
-                backgroundStatus.className = "upload-status";
-                backgroundBox.classList.add('active');
-                
-                // Controleer of beide afbeeldingen geladen zijn
-                checkAndCombineImages();
-            };
-            // Een eenvoudige gradient achtergrond als voorbeeld
-            exampleBackground.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDYwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iNDAwIiBmaWxsPSJ1cmwoI2dyYWRpZW50KSIvPgo8ZGVmcz4KPGxpbmVhckdyYWRpZW50IGlkPSJncmFkaWVudCIgeDE9IjAiIHkxPSIwIiB4Mj0iNjAwIiB5Mj0iNDAwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzI1NzVmYyIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YTExY2IiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K";
-            
-            // Toon welkomstbericht
-            setTimeout(() => {
-                showStatusMessage("Voorbeeld geladen! Upload je eigen afbeeldingen om te beginnen");
-            }, 1000);
-        });
-    </script>
-</body>
-</html>
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achtergrond Toevoegen</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0f172a;color:#fff}
+header{padding:18px;text-align:center}h1{margin:0;font-size:28px}.wrap{max-width:1080px;margin:auto;padding:14px}
+button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#22c55e;color:#000;margin:3px}
+button.sec{background:#334155;color:#fff}button.on{background:#facc15;color:#000}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:14px;margin-top:14px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+.card{background:#1e293b;border-radius:16px;padding:14px}
+.uploadbox{border:3px dashed #22c55e;border-radius:14px;padding:16px;text-align:center;margin-bottom:10px}
+img,canvas{max-width:100%;border-radius:12px}
+.checker{background-image:repeating-conic-gradient(#666 0% 25%,#999 0% 50%);background-size:18px 18px}
+.tip{font-size:13px;opacity:.8;line-height:1.6}
+label{display:block;margin:9px 0;font-size:14px}
+input[type=range]{width:100%}
+input[type=color]{width:60px;height:34px;border:0;border-radius:8px;cursor:pointer;vertical-align:middle}
+.thumb{height:70px;object-fit:cover;border-radius:8px;border:2px solid #334155}
+#stage{cursor:grab;touch-action:none;display:block;width:100%;background:#000}
+#stage:active{cursor:grabbing}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:42px;height:30px;border-radius:8px;border:2px solid #fff;cursor:pointer}
+</style></head><body>
+<header><h1>🖼️ Achtergrond Toevoegen</h1><p>Upload een afbeelding zonder achtergrond + een achtergrond → positioneer → download</p></header>
+<div class="wrap">
+<div class="grid">
+<div class="card">
+<h3 style="margin:0 0 8px">Resultaat — sleep om te verplaatsen, scroll / slider om te zoomen</h3>
+<canvas id="stage" width="900" height="600"></canvas>
+<p class="tip">💡 Sleep je onderwerp over de achtergrond. Gebruik het wieltje op je muis of de Grootte-slider om in/uit te zoomen. Dubbelklik op het onderwerp = centreer hem.</p>
+<div class="row" style="margin-top:8px">
+<button onclick="centerFg()">🎯 Centreren</button>
+<button class="sec" onclick="fitFg()">📐 Passend maken</button>
+<button class="sec" onclick="swapOrder()">🔄 Voor/achter wisselen</button>
+<button onclick="downloadNow()">⬇️ Download als PNG</button>
+</div>
+<p id="status" class="tip">Upload eerst je onderwerp (zonder achtergrond) + een achtergrond.</p>
+</div>
+<div class="card">
+<div class="uploadbox">
+<b>1. Onderwerp (zonder achtergrond)</b><br>
+<p class="tip">PNG met transparantie, bijv. uit de Achtergrond Verwijderaar</p>
+<button onclick="document.getElementById('fgFile').click()">📁 Upload onderwerp</button>
+<input type="file" id="fgFile" accept="image/*" hidden>
+<br><img id="fgThumb" class="thumb" style="display:none">
+<p id="fgInfo" class="tip"></p>
+</div>
+<div class="uploadbox">
+<b>2. Achtergrond</b><br>
+<p class="tip">Foto, kleur of verloop — kies wat je wil</p>
+<button onclick="document.getElementById('bgFile').click()">📁 Upload achtergrond</button>
+<input type="file" id="bgFile" accept="image/*" hidden>
+<br><img id="bgThumb" class="thumb" style="display:none">
+<p id="bgInfo" class="tip"></p>
+<label>Kleur achtergrond: <input type="color" id="bgColor" value="#38bdf8" oninput="setSolidBg(this.value)"> <button class="sec" onclick="setSolidBg(document.getElementById('bgColor').value)">Gebruik deze kleur</button></label>
+<div class="row"><span class="tip">Snel:</span>
+<div class="sw" style="background:#38bdf8" onclick="setSolidBg('#38bdf8')"></div>
+<div class="sw" style="background:#f97316" onclick="setSolidBg('#f97316')"></div>
+<div class="sw" style="background:#22c55e" onclick="setSolidBg('#22c55e')"></div>
+<div class="sw" style="background:#ec4899" onclick="setSolidBg('#ec4899')"></div>
+<div class="sw" style="background:#111827" onclick="setSolidBg('#111827')"></div>
+<div class="sw" style="background:linear-gradient(135deg,#facc15,#ec4899,#8b5cf6)" onclick="setGradientBg()"></div>
+<div class="sw" style="background:linear-gradient(135deg,#0ea5e9,#22c55e)" onclick="setGradientBg2()"></div>
+</div>
+<label>Achtergrond past zich aan: <select id="bgFit" onchange="draw()"><option value="cover">Vullend (cover) — snijdt randjes weg</option><option value="contain">Hele foto zichtbaar (contain)</option><option value="stretch">Uitrekken</option></select></label>
+</div>
+<h3 style="margin:10px 0 0">Positioneer</h3>
+<label>↔ X-positie: <span id="xVal">450</span><input type="range" id="posX" min="0" max="900" value="450" oninput="fg.x=+this.value;document.getElementById('xVal').textContent=this.value;draw()"></label>
+<label>↕ Y-positie: <span id="yVal">300</span><input type="range" id="posY" min="0" max="600" value="300" oninput="fg.y=+this.value;document.getElementById('yVal').textContent=this.value;draw()"></label>
+<label>🔍 Grootte: <span id="sizeVal">100%</span><input type="range" id="size" min="5" max="300" value="100" oninput="fg.scale=this.value/100;document.getElementById('sizeVal').textContent=this.value+'%';draw()"></label>
+<label>🔄 Draaien: <span id="rotVal">0°</span><input type="range" id="rot" min="-180" max="180" value="0" oninput="fg.rot=+this.value;document.getElementById('rotVal').textContent=this.value+'°';draw()"></label>
+<label>💡 Helderheid onderwerp: <span id="brightVal">100%</span><input type="range" id="bright" min="50" max="150" value="100" oninput="fg.bright=this.value;document.getElementById('brightVal').textContent=this.value+'%';draw()"></label>
+<div class="row">
+<button class="sec" onclick="flipFg()">↔ Spiegelen</button>
+<button class="sec" onclick="rotate90()">⟳ 90° draaien</button>
+<button class="sec" onclick="resetAll()">♻️ Reset</button>
+</div>
+<label>Download grootte:
+<select id="outSize"><option value="900x600">900 x 600 (standaard)</option><option value="1920x1080">1920 x 1080 (Full HD)</option><option value="1080x1080">1080 x 1080 (vierkant, Insta)</option><option value="1080x1920">1080 x 1920 (verhaal / TikTok)</option><option value="orig">Zelfde als achtergrond-foto</option></select></label>
+<button onclick="downloadNow()" style="width:100%;padding:14px;font-size:16px">⬇️ Download resultaat als PNG</button>
+<p class="tip">Tip: maak eerst met de Achtergrond Verwijderaar je onderwerp transparant, sla hem op, en upload hem hier als onderwerp.</p>
+</div>
+</div></div>
+<script>
+let fgImg=null, bgImg=null, bgMode='color', bgColor='#38bdf8', bgGradient=null;
+let fg={x:450,y:300,scale:1,rot:0,bright:100,flip:1,w:0,h:0};
+let canvas=document.getElementById('stage'), ctx=canvas.getContext('2d');
+let dragging=false, lastX=0, lastY=0, dragOffset={x:0,y:0};
+function setStatus(t){document.getElementById('status').textContent=t;}
+function draw(){
+ let W=canvas.width, H=canvas.height; ctx.clearRect(0,0,W,H);
+ if(bgMode==='image'&&bgImg){ let fit=document.getElementById('bgFit').value;
+  if(fit==='cover'){ let s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight); let w=bgImg.naturalWidth*s,h=bgImg.naturalHeight*s; ctx.drawImage(bgImg,(W-w)/2,(H-h)/2,w,h); }
+  else if(fit==='contain'){ ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); let s=Math.min(W/bgImg.naturalWidth,H/bgImg.naturalHeight); let w=bgImg.naturalWidth*s,h=bgImg.naturalHeight*s; ctx.drawImage(bgImg,(W-w)/2,(H-w)/2,w,h); }
+  else ctx.drawImage(bgImg,0,0,W,H);
+ } else if(bgMode==='gradient'&&bgGradient){ ctx.fillStyle=bgGradient; ctx.fillRect(0,0,W,H); }
+ else { ctx.fillStyle=bgColor; ctx.fillRect(0,0,W,H); }
+ if(fgImg){
+  ctx.save(); ctx.translate(fg.x,fg.y); ctx.rotate(fg.rot*Math.PI/180); ctx.scale(fg.flip,1); ctx.filter=`brightness(${fg.bright}%)`;
+  let w=fg.w*fg.scale, h=fg.h*fg.scale; ctx.drawImage(fgImg,-w/2,-h/2,w,h); ctx.restore(); ctx.filter='none';
+  ctx.strokeStyle='#facc15'; ctx.lineWidth=2; ctx.setLineDash([8,6]);
+  let w2=fg.w*fg.scale, h2=fg.h*fg.scale; ctx.strokeRect(fg.x-w2/2-4,fg.y-h2/2-4,w2+8,h2+8); ctx.setLineDash([]);
+ }
+}
+function loadFile(file,cb){ let r=new FileReader(); r.onload=()=>{let img=new Image(); img.onload=()=>cb(img); img.src=r.result;}; r.readAsDataURL(file); }
+document.getElementById('fgFile').addEventListener('change',e=>{let f=e.target.files[0]; if(!f)return;
+ loadFile(f,img=>{ fgImg=img; let maxW=600, s=Math.min(1,maxW/img.naturalWidth); fg.w=img.naturalWidth*s; fg.h=img.naturalHeight*s; fg.scale=1; fg.x=450; fg.y=300;
+  document.getElementById('fgThumb').src=img.src; document.getElementById('fgThumb').style.display='block';
+  document.getElementById('fgInfo').textContent=`Onderwerp: ${img.naturalWidth} x ${img.naturalHeight}px`;
+  syncSliders(); draw(); setStatus('✅ Onderwerp geladen! Sleep hem nu op de achtergrond.'); });});
+document.getElementById('bgFile').addEventListener('change',e=>{let f=e.target.files[0]; if(!f)return;
+ loadFile(f,img=>{ bgImg=img; bgMode='image';
+  document.getElementById('bgThumb').src=img.src; document.getElementById('bgThumb').style.display='block';
+  document.getElementById('bgInfo').textContent=`Achtergrond: ${img.naturalWidth} x ${img.naturalHeight}px`;
+  draw(); setStatus('✅ Achtergrond-foto geladen!'); });});
+function setSolidBg(c){ bgColor=c; bgMode='color'; bgGradient=null; draw(); setStatus('✅ Kleur-achtergrond: '+c); }
+function setGradientBg(){ bgMode='gradient'; let g=ctx.createLinearGradient(0,0,900,600); g.addColorStop(0,'#facc15'); g.addColorStop(0.5,'#ec4899'); g.addColorStop(1,'#8b5cf6'); bgGradient=g; draw(); setStatus('✅ Verloop-achtergrond (zonsondergang)'); }
+function setGradientBg2(){ bgMode='gradient'; let g=ctx.createLinearGradient(0,0,900,600); g.addColorStop(0,'#0ea5e9'); g.addColorStop(1,'#22c55e'); bgGradient=g; draw(); setStatus('✅ Verloop-achtergrond (blauw-groen)'); }
+function syncSliders(){ document.getElementById('posX').value=fg.x; document.getElementById('xVal').textContent=fg.x; document.getElementById('posY').value=fg.y; document.getElementById('yVal').textContent=fg.y; document.getElementById('size').value=fg.scale*100; document.getElementById('sizeVal').textContent=Math.round(fg.scale*100)+'%'; document.getElementById('rot').value=fg.rot; document.getElementById('rotVal').textContent=fg.rot+'°'; }
+function centerFg(){ fg.x=450; fg.y=300; syncSliders(); draw(); }
+function fitFg(){ if(!fgImg) return; let s=Math.min(800/fg.w,500/fg.h); fg.scale=s; fg.x=450; fg.y=300; syncSliders(); draw(); }
+function flipFg(){ fg.flip*=-1; draw(); }
+function rotate90(){ fg.rot=(fg.rot+90)%360; syncSliders(); draw(); }
+function swapOrder(){ setStatus('Tip: je onderwerp staat altijd VOOR de achtergrond. Wil je hem erachter? Gebruik dan je achtergrond als onderwerp en andersom.'); }
+function resetAll(){ fg={x:450,y:300,scale:1,rot:0,bright:100,flip:1,w:fg.w,h:fg.h}; syncSliders(); draw(); }
+function pos(e){ let r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*canvas.width, y:(e.clientY-r.top)/r.height*canvas.height}; }
+canvas.addEventListener('pointerdown',e=>{ let p=pos(e); if(fgImg && Math.abs(p.x-fg.x)<fg.w*fg.scale/2+40 && Math.abs(p.y-fg.y)<fg.h*fg.scale/2+40){ dragging=true; dragOffset={x:p.x-fg.x,y:p.y-fg.y}; canvas.setPointerCapture(e.pointerId); }});
+canvas.addEventListener('pointermove',e=>{ if(!dragging) return; let p=pos(e); fg.x=p.x-dragOffset.x; fg.y=p.y-dragOffset.y; syncSliders(); draw(); });
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('dblclick',()=>centerFg());
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); if(!fgImg) return; fg.scale=Math.max(0.05,Math.min(3,fg.scale + (e.deltaY<0?0.05:-0.05))); syncSliders(); draw(); },{passive:false});
+document.addEventListener('paste',e=>{
+ let item=[...e.clipboardData.items].find(i=>i.type.startsWith('image/')); if(!item) return;
+ let f=item.getAsFile(); loadFile(f,img=>{
+  if(!fgImg){ fgImg=img; let s=Math.min(1,600/img.naturalWidth); fg.w=img.naturalWidth*s; fg.h=img.naturalHeight*s; document.getElementById('fgThumb').src=img.src; document.getElementById('fgThumb').style.display='block'; setStatus('✅ Onderwerp geplakt! Plak nu nog een achtergrond of kies een kleur.'); }
+  else if(!bgImg){ bgImg=img; bgMode='image'; document.getElementById('bgThumb').src=img.src; document.getElementById('bgThumb').style.display='block'; setStatus('✅ Achtergrond geplakt!'); }
+  syncSliders(); draw(); });});
+function downloadNow(){
+ if(!fgImg && bgMode!=='image'){ setStatus('❌ Upload eerst een onderwerp en/of achtergrond.'); return; }
+ let sel=document.getElementById('outSize').value;
+ let W=900,H=600; if(sel==='1920x1080'){W=1920;H=1080;} if(sel==='1080x1080'){W=1080;H=1080;} if(sel==='1080x1920'){W=1080;H=1920;} if(sel==='orig'&&bgImg){W=bgImg.naturalWidth;H=bgImg.naturalHeight;}
+ let off=document.createElement('canvas'); off.width=W; off.height=H; let octx=off.getContext('2d');
+ let sx=W/900, sy=H/600;
+ if(bgMode==='image'&&bgImg){ let fit=document.getElementById('bgFit').value; if(fit==='cover'){let s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight); let w=bgImg.naturalWidth*s,h=bgImg.naturalHeight*s; octx.drawImage(bgImg,(W-w)/2,(H-h)/2,w,h);} else if(fit==='contain'){octx.fillStyle='#000'; octx.fillRect(0,0,W,H); let s=Math.min(W/bgImg.naturalWidth,H/bgImg.naturalHeight); let w=bgImg.naturalWidth*s,h=bgImg.naturalHeight*s; octx.drawImage(bgImg,(W-w)/2,(H-h)/2,w,h);} else octx.drawImage(bgImg,0,0,W,H); }
+ else if(bgMode==='gradient'&&bgGradient){ let g=octx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#facc15'); g.addColorStop(0.5,'#ec4899'); g.addColorStop(1,'#8b5cf6'); octx.fillStyle=g; octx.fillRect(0,0,W,H); }
+ else { octx.fillStyle=bgColor; octx.fillRect(0,0,W,H); }
+ if(fgImg){ octx.save(); octx.translate(fg.x*sx,fg.y*sy); octx.rotate(fg.rot*Math.PI/180); octx.scale(fg.flip,1); octx.filter=`brightness(${fg.bright}%)`; let w=fg.w*fg.scale*sx,h=fg.h*fg.scale*sy; octx.drawImage(fgImg,-w/2,-h/2,w,h); octx.restore(); }
+ let a=document.createElement('a'); a.download='met-achtergrond.png'; a.href=off.toDataURL('image/png'); a.click();
+ setStatus(`✅ Gedownload als PNG (${W} x ${H}px)!`);
+}
+setSolidBg('#38bdf8'); draw();
+</script></body></html>
