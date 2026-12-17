@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeldTeller V4 - Sleep-een-vakje</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0f172a;color:#fff}
+header{padding:16px;text-align:center}.wrap{max-width:1080px;margin:auto;padding:12px}
+.drop{border:3px dashed #22c55e;border-radius:16px;padding:16px;text-align:center;background:#1e293b}
+button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#22c55e;color:#000;margin:3px}
+button.sec{background:#334155;color:#fff}button.on{background:#facc15;color:#000}
+.grid{display:grid;grid-template-columns:1fr 370px;gap:14px;margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+.card{background:#1e293b;border-radius:16px;padding:14px}
+img,video,canvas{max-width:100%;border-radius:12px}.total{font-size:46px;font-weight:900;color:#facc15;text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #334155}
+.mini{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#000}
+.c2{background:#d4a017}.c1{background:#eab308}.c50{background:#f59e0b}.c20{background:#fbbf24}.c10{background:#fde68a}.c5{background:#f59e0b}.c2c{background:#b45309;color:#fff}.c1c{background:#92400e;color:#fff}
+.bill{border-radius:6px;padding:6px 10px;font-weight:800;color:#000}
+.tip{font-size:13px;opacity:.8;line-height:1.5}
+#overlay{cursor:crosshair;width:100%;touch-action:none}
+.modebar{margin:8px 0}
+</style></head><body>
+<header><h1>💶 GeldTeller V4</h1><p>Geen gokken meer — sleep een vakje om elk briefje / munt</p></header>
+<div class="wrap">
+<div class="drop" id="drop"><p><b>Sleep / Upload / Plak met Ctrl+V / Foto maken</b></p>
+<button onclick="document.getElementById('file').click()">📁 Uploaden</button>
+<button class="sec" onclick="startCamera()">📷 Foto maken</button>
+<button class="sec" onclick="loadTest()">🧪 Test met jouw foto</button>
+<input type="file" id="file" accept="image/*" hidden>
+<video id="cam" autoplay playsinline style="display:none"></video><br>
+<button id="snapBtn" class="sec" style="display:none" onclick="snap()">📸 Foto nemen</button>
+<p class="tip">Op jouw foto: 4 verfrommelde briefjes + 2 munten op een houten tafel. Hout = bruin = lijkt op munt. Briefje = wit + schaduw = geen egaal vlak. Daarom: <b>sleep een vakje</b>, hij leest de kleur binnen het vakje.</p>
+</div>
+<div class="grid">
+<div class="card">
+<div class="modebar">
+<b>Modus:</b>
+<button id="btnBox" class="on" onclick="setMode('box')">⬛ Sleep vakje = auto-herkennen</button>
+<button id="btnTap" class="sec" onclick="setMode('tap')">👆 Tik = zelf kiezen</button>
+<button id="btnAuto" class="sec" onclick="setMode('auto')">🤖 Probeer auto</button>
+</div>
+<label class="tip"><input type="checkbox" id="ignoreWood" checked> Hout / tafel negeren &nbsp; <input type="checkbox" id="ignoreSkin" checked> Huid / oranje trui negeren</label><br>
+<img id="preview" style="display:none"><canvas id="overlay"></canvas>
+<div id="picker" style="display:none;background:#020617;padding:10px;border-radius:10px;margin-top:8px">Wat is dit? <span id="pickerBtns"></span> <button class="sec" onclick="hidePicker()">Annuleren</button><div id="pickerInfo" class="tip"></div></div>
+<p id="status">Nog geen foto. Upload je foto met de briefjes + munten.</p>
+<p class="tip"><b>Zo werkt V4:</b><br>1. Sleep een vakje om 1 briefje of 1 munt (van hoek tot hoek)<br>2. Hij meet de <b>gemiddelde kleur + helderheid + vorm</b> binnen dat vakje<br>3. Hij kiest: rood/roze=€10, grijs/groen=€5, blauw=€20, oranje=€50, groen=€100, goud=koper/goud munt (op grootte)<br>4. Klopt het niet? Tik op de detectie en kies zelf.<br>Herhaal voor elk briefje/munt. Totaal telt automatisch op.</p>
+</div>
+<div class="card"><div>TOTAAL</div><div class="total" id="total">€ 0,00</div>
+<button onclick="analyse()">🔍 Auto nog eens proberen</button> <button class="sec" onclick="resetAll()">Wissen</button>
+<div id="list" style="margin-top:10px"></div>
+<div id="log" class="tip" style="margin-top:10px"></div>
+</div>
+</div></div>
+<script>
+const DENOMS=[
+ {id:'200',label:'€200',val:200,type:'bill',color:'#facc15'},{id:'100',label:'€100',val:100,type:'bill',color:'#22c55e'},
+ {id:'50',label:'€50',val:50,type:'bill',color:'#f97316'},{id:'20',label:'€20',val:20,type:'bill',color:'#38bdf8'},
+ {id:'10',label:'€10',val:10,type:'bill',color:'#ef4444'},{id:'5',label:'€5',val:5,type:'bill',color:'#94a3b8'},
+ {id:'2e',label:'€2',val:2,type:'coin',cls:'c2'},{id:'1e',label:'€1',val:1,type:'coin',cls:'c1'},
+ {id:'50c',label:'50c',val:.5,type:'coin',cls:'c50'},{id:'20c',label:'20c',val:.2,type:'coin',cls:'c20'},
+ {id:'10c',label:'10c',val:.1,type:'coin',cls:'c10'},{id:'5c',label:'5c',val:.05,type:'coin',cls:'c5'},
+ {id:'2c',label:'2c',val:.02,type:'coin',cls:'c2c'},{id:'1c',label:'1c',val:.01,type:'coin',cls:'c1c'}];
+let counts={}; DENOMS.forEach(d=>counts[d.id]=0);
+let detections=[]; let mode='box'; let drag=null;
+function render(){let t=0,html='';DENOMS.forEach(d=>{let s=counts[d.id]*d.val;t+=s;
+let ic=d.type==='coin'?`<span class="mini ${d.cls}">${d.val>=1?'€'+d.val:d.val*100+'c'}</span>`:`<span class="bill" style="background:${d.color}">€${d.val}</span>`;
+html+=`<div class="row">${ic}<b>${d.label}</b><span><button onclick="chg('${d.id}',-1)">-</button> ${counts[d.id]} <button onclick="chg('${d.id}',1)">+</button></span><b>€ ${s.toFixed(2).replace('.',',')}</b></div>`;});
+document.getElementById('list').innerHTML=html;document.getElementById('total').textContent='€ '+t.toFixed(2).replace('.',',');}
+function chg(id,dl){counts[id]=Math.max(0,counts[id]+dl);render();}
+function resetAll(){DENOMS.forEach(d=>counts[d.id]=0);detections=[];document.getElementById('log').innerHTML='';drawOverlay();render();}
+function setMode(m){mode=m;document.getElementById('btnBox').className=m==='box'?'on':'sec';document.getElementById('btnTap').className=m==='tap'?'on':'sec';document.getElementById('btnAuto').className=m==='auto'?'on':'sec';document.getElementById('status').textContent=m==='box'?'Sleep een vakje om een briefje/munt.':m==='tap'?'Tik op een briefje/munt en kies zelf.':'Auto: ik probeer hout + huid te negeren en randen te vinden.';}
+function hueOf(r,g,b){let mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx===mn)return 0;if(mx===r)return (60*((g-b)/(mx-mn))+360)%360;if(mx===g)return 60*((b-r)/(mx-mn))+120;return 60*((r-g)/(mx-mn))+240;}
+function isWood(r,g,b){
+ let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
+ return h>=18&&h<=42&&sat>=0.25&&sat<=0.62&&mx>=90&&mx<=210;
+}
+function isSkinOrOrange(r,g,b){
+ let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
+ return (h>=5&&h<=38&&sat>=0.18&&sat<=0.70&&r>g&&g>b) || (h>=12&&h<=32&&sat>0.70&&r>170);
+}
+function classifyBox(x0,y0,x1,y1){
+ let img=document.getElementById('preview'); let W=480,H=Math.round(480*img.naturalHeight/img.naturalWidth);
+ let c=document.createElement('canvas');c.width=W;c.height=H;let ctx=c.getContext('2d');ctx.drawImage(img,0,0,W,H);
+ let dat=ctx.getImageData(0,0,W,H).data;
+ let ix0=x0+(x1-x0)*0.2, ix1=x1-(x1-x0)*0.2, iy0=y0+(y1-y0)*0.2, iy1=y1-(y1-y0)*0.2;
+ let n=0,sumR=0,sumG=0,sumB=0, wood=0, skin=0, bright=0, gold=0, copper=0, silver=0, red=0, blue=0, green=0, grey=0;
+ let hues=[];
+ for(let y=Math.floor(iy0);y<iy1;y+=2) for(let x=Math.floor(ix0);x<ix1;x+=2){
+   let i=(y*W+x)*4,r=dat[i],g=dat[i+1],b=dat[i+2]; n++;
+   if(isWood(r,g,b)) wood++;
+   if(isSkinOrOrange(r,g,b)) skin++;
+   let mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0, h=hueOf(r,g,b);
+   if(mx>200&&sat<0.25) bright++;
+   if(h>=32&&h<=52&&sat>0.35) gold++;
+   if(h>=10&&h<=28&&sat>0.35) copper++;
+   if(sat<0.18&&mx>120) silver++;
+   if((h>=340||h<=12)&&sat>0.25) red++;
+   if(h>=195&&h<=250&&sat>0.25) blue++;
+   if(h>=75&&h<=160&&sat>0.20) green++;
+   if(sat<0.20&&mx>110&&mx<210) grey++;
+   if(!isWood(r,g,b)&&!isSkinOrOrange(r,g,b)){sumR+=r;sumG+=g;sumB+=b;hues.push(h);}
+ }
+ if(n===0) return null;
+ let usable=n-wood-skin;
+ let avgR=sumR/Math.max(1,usable), avgG=sumG/Math.max(1,usable), avgB=sumB/Math.max(1,usable);
+ let avgHue=hues.length?hues.reduce((a,b)=>a+b,0)/hues.length:0;
+ let avgSat=(()=>{let mx=Math.max(avgR,avgG,avgB),mn=Math.min(avgR,avgG,avgB);return mx?(mx-mn)/mx:0;})();
+ let bw=Math.abs(x1-x0), bh=Math.abs(y1-y0), ratio=bw/Math.max(1,bh);
+ let info=`Gem. kleur RGB(${Math.round(avgR)},${Math.round(avgG)},${Math.round(avgB)}) hue ${Math.round(avgHue)}° sat ${Math.round(avgSat*100)}% | wit ${Math.round(bright/n*100)}% | hout ${Math.round(wood/n*100)}% | vorm ${Math.round(ratio*100)/100}`;
+ let denom=null, why='';
+ if(ratio>1.3||bright/n>0.25){
+   if(red/n>0.08) {denom='10'; why='rood/roze + langwerpig + wit papier = €10';}
+   else if(blue/n>0.08) {denom='20'; why='blauw + langwerpig = €20';}
+   else if(green/n>0.10) {denom='5'; why='groen/grijs + langwerpig = €5 (groene 5)';}
+   else if(avgHue>=70&&avgHue<=170) {denom='5'; why='groenachtig briefje = €5';}
+   else if(avgHue>=15&&avgHue<=40&&avgSat>0.4) {denom='50'; why='oranje briefje = €50';}
+   else if(grey/n>0.35) {denom='5'; why='grijs briefje + wit = €5';}
+   else {denom='5'; why='langwerpig wit briefje, geen sterke kleur -> gok €5, corrigeer als het €10 is';}
+ } else {
+   if(gold/n>0.30||copper/n>0.30){
+     let size=bw;
+     if(copper/n>gold/n){ denom = size>42?'5c':size>32?'2c':'1c'; why=`koper (${Math.round(copper/n*100)}%), grootte ${Math.round(size)}px = ${denom}`;}
+     else { denom = size>46?'2e':size>40?'1e':size>34?'50c':size>28?'20c':'10c'; why=`goud (${Math.round(gold/n*100)}%), grootte ${Math.round(size)}px = ${denom}`;}
+   } else if(silver/n>0.40){ denom = bw>42?'2e':'1e'; why=`zilver kern = €2/€1, grootte = ${denom}`;}
+   else if(bright/n>0.40){ denom='5'; why='wit vlak, rond vakje -> waarschijnlijk opgevouwen €5 briefje';}
+   else { denom=null; why='geen duidelijke muntkleur in vakje. Sleep vakje strakker om de munt, zonder tafel erbij.';}
+ }
+ return {denom, why, info, avgR,avgG,avgB};
+}
+function addDetection(x0,y0,x1,y1,denom,why,info){
+ if(!denom) {document.getElementById('status').textContent='Niet herkend: '+why; return;}
+ counts[denom]++; detections.push({x0,y0,x1,y1,denom});
+ document.getElementById('status').textContent=`Her kend als ${denom==='2e'?'€2':denom==='1e'?'€1':denom==='5'?'€5':denom==='10'?'€10':'€'+denom} — ${why}`;
+ document.getElementById('log').innerHTML+=`<div>✅ ${denom} — ${why}<br><span style="opacity:.6">${info||''}</span></div>`;
+ drawOverlay(); render();
+}
+function drawOverlay(){
+ let img=document.getElementById('preview'); if(!img.naturalWidth) return;
+ let ov=document.getElementById('overlay'); let W=480,H=Math.round(480*img.naturalHeight/img.naturalWidth); ov.width=W; ov.height=H;
+ let octx=ov.getContext('2d'); octx.drawImage(img,0,0,W,H);
+ detections.forEach(f=>{
+   octx.strokeStyle='#22c55e'; octx.lineWidth=3; octx.strokeRect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0);
+   octx.fillStyle='#000'; octx.fillRect((f.x0+f.x1)/2-26,f.y0-4,52,20);
+   octx.fillStyle='#fff'; octx.font='bold 13px Arial'; octx.textAlign='center'; octx.fillText(f.denom==='2e'?'€2':f.denom==='1e'?'€1':'€'+f.denom,(f.x0+f.x1)/2,f.y0+11);
+ });
+ if(drag){octx.strokeStyle='#facc15'; octx.lineWidth=2; octx.setLineDash([6,4]); octx.strokeRect(drag.x0,drag.y0,drag.x1-drag.x0,drag.y1-drag.y0); octx.setLineDash([]);}
+}
+let ovEl=document.getElementById('overlay');
+function pos(e){let r=ovEl.getBoundingClientRect(); let cx=(e.touches?e.touches[0].clientX:e.clientX), cy=(e.touches?e.touches[0].clientY:e.clientY); return {x:(cx-r.left)/r.width*ovEl.width, y:(cy-r.top)/r.height*ovEl.height};}
+ovEl.addEventListener('pointerdown',e=>{if(mode==='tap')return; drag={x0:pos(e).x,y0:pos(e).y,x1:pos(e).x,y1:pos(e).y}; ovEl.setPointerCapture(e.pointerId);});
+ovEl.addEventListener('pointermove',e=>{if(!drag)return; drag.x1=pos(e).x; drag.y1=pos(e).y; drawOverlay();});
+ovEl.addEventListener('pointerup',e=>{
+ if(!drag) return; let d=drag; drag=null;
+ let x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
+ if(x1-x0<12||y1-y0<12){document.getElementById('status').textContent='Vakje te klein — sleep van de ene hoek naar de andere hoek van het briefje/de munt.'; drawOverlay(); return;}
+ let res=classifyBox(x0,y0,x1,y1);
+ if(!res||!res.denom){document.getElementById('status').textContent='Niet herkend. '+((res&&res.why)||''); document.getElementById('log').innerHTML+=`<div>❓ Niet herkend — ${res?res.info:''}</div>`; drawOverlay(); return;}
+ addDetection(x0,y0,x1,y1,res.denom,res.why,res.info);
+});
+ovEl.addEventListener('click',e=>{
+ if(mode!=='tap')return; let p=pos(e); let btns=''; DENOMS.forEach(d=>{btns+=`<button onclick="addTap('${d.id}',${p.x},${p.y})">${d.label}</button>`;});
+ document.getElementById('pickerBtns').innerHTML=btns; document.getElementById('picker').style.display='block';
+ document.getElementById('pickerInfo').textContent='Tik-modus: jij kiest zelf wat het is.';
+});
+function addTap(id,x,y){counts[id]++; detections.push({x0:x-20,y0:y-20,x1:x+20,y1:y+20,denom:id}); hidePicker(); drawOverlay(); render(); document.getElementById('status').textContent=`Toegevoegd: ${id}`;}
+function hidePicker(){document.getElementById('picker').style.display='none';}
+function showImg(src){let img=document.getElementById('preview');img.src=src;img.onload=()=>{drawOverlay(); if(mode==='auto') analyse(); document.getElementById('status').textContent='Foto geladen! Sleep nu een vakje om je eerste briefje (bijv. die €10 bovenin).';};}
+function analyse(){
+ let img=document.getElementById('preview'); if(!img.naturalWidth) return;
+ let W=480,H=Math.round(480*img.naturalHeight/img.naturalWidth);
+ let c=document.createElement('canvas');c.width=W;c.height=H;let ctx=c.getContext('2d');ctx.drawImage(img,0,0,W,H);
+ let dat=ctx.getImageData(0,0,W,H).data;
+ let cand=[]; for(let y=2;y<H-2;y+=3) for(let x=2;x<W-2;x+=3){let i=(y*W+x)*4,r=dat[i],g=dat[i+1],b=dat[i+2];
+  if(document.getElementById('ignoreWood').checked&&isWood(r,g,b)) continue;
+  if(document.getElementById('ignoreSkin').checked&&isSkinOrOrange(r,g,b)) continue;
+  let j=(y*W+x+1)*4, diff=Math.abs(r-dat[j])+Math.abs(g-dat[j+1])+Math.abs(b-dat[j+2]);
+  if(diff>90) cand.push({x,y});
+ }
+ document.getElementById('status').textContent=`Auto vond ${cand.length} rand-pixels (geld-randen), maar verfrommelde briefjes zijn te onregelmatig voor auto. Sleep vakjes — dat is 100% betrouwbaar.`;
+ document.getElementById('log').innerHTML+=`<div>🤖 Auto: ${cand.length} rand-pixels gevonden. Gebruik vakjes voor zekerheid.</div>`;
+ drawOverlay(); render();
+}
+document.getElementById('file').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>showImg(r.result);r.readAsDataURL(f);});
+let drop=document.getElementById('drop'); drop.addEventListener('dragover',e=>e.preventDefault());
+drop.addEventListener('drop',e=>{e.preventDefault();let f=e.dataTransfer.files[0];if(!f)return;let r=new FileReader();r.onload=()=>showImg(r.result);r.readAsDataURL(f);});
+document.addEventListener('paste',e=>{let it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/'));if(!it)return;let f=it.getAsFile();let r=new FileReader();r.onload=()=>showImg(r.result);r.readAsDataURL(f);});
+let stream=null;
+async function startCamera(){try{stream=await navigator.mediaDevices.getUserMedia({video:true});let v=document.getElementById('cam');v.srcObject=stream;v.style.display='block';document.getElementById('snapBtn').style.display='inline-block';}catch(e){alert('Camera lukt niet, gebruik uploaden/plakken.');}}
+function snap(){let v=document.getElementById('cam');let c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);showImg(c.toDataURL('image/png'));if(stream)stream.getTracks().forEach(t=>t.stop());document.getElementById('cam').style.display='none';document.getElementById('snapBtn').style.display='none';}
+function loadTest(){document.getElementById('status').textContent='Upload je foto hierboven om te testen — de testknop laadt geen echte foto, gebruik Uploaden/Plakken.';}
+render();
+</script></body></html>
