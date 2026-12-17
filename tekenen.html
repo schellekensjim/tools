@@ -1,1038 +1,129 @@
 <!DOCTYPE html>
-<html lang="nl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snelle Tekentool met Zoom | Handige Afbeelding Tools</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        /* Aanvullende stijlen specifiek voor deze tool */
-        .tool-header {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-        
-        .tool-icon {
-            font-size: 3rem;
-        }
-        
-        .main-content {
-            display: flex;
-            flex-wrap: wrap;
-            padding: 30px;
-            gap: 30px;
-        }
-        
-        .preview-container {
-            flex: 2;
-            min-width: 300px;
-        }
-        
-        .controls {
-            flex: 1;
-            min-width: 300px;
-            background-color: #f8f9ff;
-            padding: 25px;
-            border-radius: 10px;
-        }
-        
-        .canvas-wrapper {
-            position: relative;
-            width: 100%;
-            height: 600px;
-            border: 2px solid #e0e5f0;
-            border-radius: 10px;
-            overflow: hidden;
-            background-color: #f8f9ff;
-            margin-bottom: 20px;
-        }
-        
-        #drawingCanvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            cursor: crosshair;
-        }
-        
-        .canvas-placeholder {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            color: #7a8bb8;
-            z-index: 1;
-            padding: 30px;
-        }
-        
-        .color-palette {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-            margin-top: 10px;
-        }
-        
-        .color-swatch {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            cursor: pointer;
-            border: 2px solid transparent;
-            transition: transform 0.1s, border-color 0.1s;
-        }
-        
-        .color-swatch:hover {
-            transform: scale(1.1);
-        }
-        
-        .color-swatch.active {
-            border-color: #182848;
-            transform: scale(1.1);
-            box-shadow: 0 0 0 2px rgba(24, 40, 72, 0.2);
-        }
-        
-        .custom-color-container {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 15px;
-        }
-        
-        #customColor {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            border: none;
-            cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-        }
-        
-        .zoom-controls {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background-color: #f0f5ff;
-            padding: 10px;
-            border-radius: 8px;
-            margin-top: 15px;
-        }
-        
-        .zoom-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background-color: #4b6cb7;
-            color: white;
-            border: none;
-            font-size: 1.2rem;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-        }
-        
-        .zoom-btn:hover {
-            background-color: #3a5aa3;
-            transform: scale(1.1);
-        }
-        
-        .zoom-level {
-            font-weight: 600;
-            color: #182848;
-            flex-grow: 1;
-            text-align: center;
-        }
-        
-        .drawing-tools {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-top: 20px;
-        }
-        
-        .tool-btn {
-            padding: 12px 5px;
-            background-color: #f8f9ff;
-            border: 2px solid #d1d6ee;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.2s;
-            font-weight: 600;
-            color: #182848;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-        }
-        
-        .tool-btn:hover {
-            background-color: #e8ecff;
-            border-color: #4b6cb7;
-        }
-        
-        .tool-btn.active {
-            background-color: #4b6cb7;
-            border-color: #4b6cb7;
-            color: white;
-        }
-        
-        .tool-btn i {
-            font-size: 1.2rem;
-        }
-        
-        .status-bar {
-            position: absolute;
-            bottom: 10px;
-            left: 10px;
-            background-color: rgba(255, 255, 255, 0.95);
-            padding: 8px 15px;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            color: #182848;
-            z-index: 10;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        
-        .brush-preview {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-top: 10px;
-            padding: 10px;
-            background-color: #f8f9ff;
-            border-radius: 8px;
-        }
-        
-        .brush-circle {
-            border-radius: 50%;
-            background-color: currentColor;
-            border: 1px solid #ccc;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-        }
-        
-        .pan-hint {
-            background-color: rgba(75, 108, 183, 0.1);
-            padding: 10px;
-            border-radius: 6px;
-            margin-top: 15px;
-            font-size: 0.85rem;
-            color: #4b6cb7;
-            text-align: center;
-        }
-        
-        .pan-hint kbd {
-            background-color: #f0f5ff;
-            padding: 2px 6px;
-            border-radius: 4px;
-            border: 1px solid #d1d6ee;
-            font-family: monospace;
-        }
-        
-        .action-buttons {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-top: 20px;
-        }
-        
-        .canvas-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            overflow: auto;
-        }
-        
-        .transform-info {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background-color: rgba(255, 255, 255, 0.95);
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            color: #182848;
-            z-index: 10;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        
-        @media (max-width: 992px) {
-            .main-content {
-                flex-direction: column;
-            }
-            
-            .canvas-wrapper {
-                height: 400px;
-            }
-            
-            .status-bar {
-                position: relative;
-                bottom: auto;
-                left: auto;
-                margin-top: 15px;
-                width: 100%;
-            }
-        }
-        
-        @media (max-width: 576px) {
-            .drawing-tools {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            
-            .action-buttons {
-                grid-template-columns: 1fr;
-            }
-            
-            .color-palette {
-                grid-template-columns: repeat(4, 1fr);
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body>
-    <div class="container">
-        <header>
-            <h1>Snelle Tekentool met Zoom</h1>
-            <p class="subtitle">Teken met precisie op afbeeldingen, zoom oneindig in en pas pen dikte aan</p>
-        </header>
-        
-        <div class="main-content">
-            <div class="controls">
-                <h3 class="section-title"><i class="fas fa-sliders-h"></i> Tekengereedschappen</h3>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-palette"></i> Kleur Kiezen</label>
-                    <div class="color-palette" id="colorPalette">
-                        <!-- Kleuren worden via JavaScript toegevoegd -->
-                    </div>
-                    <div class="custom-color-container">
-                        <label for="customColor">Aangepaste kleur:</label>
-                        <input type="color" id="customColor" value="#4b6cb7" title="Kies een aangepaste kleur">
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-brush"></i> Pen Dikte</label>
-                    <div class="slider-container">
-                        <input type="range" min="1" max="50" value="5" class="slider" id="brushSize">
-                        <div class="slider-value" id="brushSizeValue">5px</div>
-                    </div>
-                    <div class="brush-preview">
-                        <span>Voorbeeld:</span>
-                        <div class="brush-circle" id="brushPreview" style="background-color: #4b6cb7;"></div>
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-tools"></i> Gereedschappen</label>
-                    <div class="drawing-tools">
-                        <div class="tool-btn active" id="brushTool">
-                            <i class="fas fa-pen"></i>
-                            <span>Pen</span>
-                        </div>
-                        <div class="tool-btn" id="eraserTool">
-                            <i class="fas fa-eraser"></i>
-                            <span>Gum</span>
-                        </div>
-                        <div class="tool-btn" id="clearTool">
-                            <i class="fas fa-broom"></i>
-                            <span>Schoon</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-search"></i> Zoom & Navigatie</label>
-                    <div class="zoom-controls">
-                        <button class="zoom-btn" id="zoomOut" title="Uitzoomen"><i class="fas fa-search-minus"></i></button>
-                        <div class="zoom-level" id="zoomLevelDisplay">100%</div>
-                        <button class="zoom-btn" id="zoomIn" title="Inzoomen"><i class="fas fa-search-plus"></i></button>
-                    </div>
-                    <button class="button" id="resetZoomBtn" style="width: 100%; margin-top: 10px;">
-                        <i class="fas fa-expand-arrows-alt"></i> Reset Zoom
-                    </button>
-                    <div class="pan-hint">
-                        <strong>Snelle navigatie:</strong><br>
-                        Houd <kbd>Shift</kbd> ingedrukt en sleep om te pannen<br>
-                        Gebruik het muiswiel om in/uit te zoomen
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-history"></i> Geschiedenis</label>
-                    <div class="action-buttons">
-                        <button class="button" id="undoBtn">
-                            <i class="fas fa-undo"></i> Ongedaan Maken
-                        </button>
-                        <button class="button" id="redoBtn">
-                            <i class="fas fa-redo"></i> Opnieuw Doen
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label><i class="fas fa-download"></i> Opslaan</label>
-                    <button class="button download-btn" id="saveBtn" style="width: 100%;">
-                        <i class="fas fa-save"></i> Opslaan als PNG
-                    </button>
-                    <div class="marges-info" style="margin-top: 10px;">
-                        <i class="fas fa-info-circle"></i> De afbeelding wordt opgeslagen met behoud van transparantie.
-                    </div>
-                </div>
-                
-                <div class="info-box" style="margin-top: 20px;">
-                    <div class="info-title"><i class="fas fa-lightbulb"></i> Sneltoetsen</div>
-                    <div class="info-text">
-                        <p><kbd>Shift</kbd> + Sleep = Pannen<br>
-                        <kbd>Muiswiel</kbd> = Zoomen<br>
-                        <kbd>Ctrl+Z</kbd> = Ongedaan maken<br>
-                        <kbd>Ctrl+Y</kbd> = Opnieuw doen<br>
-                        <kbd>B</kbd> = Pen gereedschap<br>
-                        <kbd>E</kbd> = Gum gereedschap</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="preview-container">
-                <div class="tool-header">
-                    <div class="tool-icon">🎨</div>
-                    <div>
-                        <h2>Precisie Tekentool</h2>
-                        <p>Upload een afbeelding en teken er met precisie overheen. Zoom oneindig in voor detailwerk.</p>
-                    </div>
-                </div>
-                
-                <div class="input-methods">
-                    <div class="method-btn active" id="uploadMethod">
-                        <div class="method-icon"><i class="fas fa-upload"></i></div>
-                        <div>Upload Afbeelding</div>
-                    </div>
-                    <div class="method-btn" id="screenshotMethod">
-                        <div class="method-icon"><i class="fas fa-camera"></i></div>
-                        <div>Maak Screenshot</div>
-                    </div>
-                </div>
-                
-                <div id="uploadSection">
-                    <div class="upload-area" id="uploadArea">
-                        <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
-                        <div class="upload-text">Klik hier of sleep een afbeelding om te uploaden</div>
-                        <p>Ondersteunde formaten: JPG, PNG, GIF, WebP (max 10MB)</p>
-                        <input type="file" id="imageInput" class="file-input" accept="image/*">
-                    </div>
-                    
-                    <div class="screenshot-area hidden" id="screenshotSection">
-                        <div class="screenshot-icon"><i class="fas fa-camera"></i></div>
-                        <div class="screenshot-text">Klik op de knop om een screenshot te maken</div>
-                        <p>De tool maakt een screenshot van het volledige scherm of een geselecteerd gebied</p>
-                        <button class="button screenshot-btn" id="captureBtn">Screenshot Maken</button>
-                        
-                        <div class="screenshot-instructions">
-                            <h4>Hoe maak je een screenshot:</h4>
-                            <ol>
-                                <li>Klik op "Screenshot Maken"</li>
-                                <li>Selecteer het gebied dat je wilt vastleggen</li>
-                                <li>De screenshot wordt automatisch geladen in de tekentool</li>
-                            </ol>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="canvas-wrapper">
-                    <div class="canvas-placeholder" id="canvasPlaceholder">
-                        <div style="font-size: 4rem; margin-bottom: 15px;"><i class="fas fa-image"></i></div>
-                        <p>Upload een afbeelding om te beginnen met tekenen</p>
-                        <p class="status-waiting" style="margin-top: 10px;">Sleep je afbeelding hiernaartoe of klik om te selecteren</p>
-                    </div>
-                    <div class="canvas-container">
-                        <canvas id="drawingCanvas"></canvas>
-                    </div>
-                    
-                    <div class="transform-info">
-                        Pan: <kbd>Shift</kbd> + Sleep | Zoom: Muisscroll
-                    </div>
-                    
-                    <div class="status-bar">
-                        <span id="cursorPosition">Positie: -</span> | 
-                        <span id="zoomStatus">Zoom: 100%</span> |
-                        <span id="brushStatus">Dikte: 5px</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <footer>
-            <p>Snelle Tekentool met Zoom &copy; 2023 | Handige Afbeelding Tools | <kbd>Shift</kbd> om te pannen</p>
-        </footer>
-    </div>
-
-    <script>
-        // Basis variabelen
-        const canvas = document.getElementById('drawingCanvas');
-        const ctx = canvas.getContext('2d');
-        const canvasWrapper = document.querySelector('.canvas-wrapper');
-        const canvasPlaceholder = document.getElementById('canvasPlaceholder');
-        
-        // State variabelen
-        let isDrawing = false;
-        let lastX = 0;
-        let lastY = 0;
-        let zoomLevel = 1;
-        let offsetX = 0;
-        let offsetY = 0;
-        let isPanning = false;
-        let lastPanX = 0;
-        let lastPanY = 0;
-        let currentColor = '#4b6cb7';
-        let brushSize = 5;
-        let uploadedImage = null;
-        let drawingHistory = [];
-        let historyIndex = -1;
-        let isEraser = false;
-        let shiftPressed = false;
-        
-        // Kleurenpalet
-        const colors = [
-            '#4b6cb7', // primaire blauw
-            '#e74c3c', // fel rood
-            '#2ecc71', // fel groen
-            '#f1c40f', // fel geel
-            '#9b59b6', // fel paars
-            '#1abc9c', // fel turquoise
-            '#e67e22', // fel oranje
-            '#34495e', // donker blauw/grijs
-            '#ffffff', // wit
-            '#000000'  // zwart
-        ];
-        
-        // Initialisatie
-        document.addEventListener('DOMContentLoaded', function() {
-            setupColorPalette();
-            setupEventListeners();
-            updateBrushPreview();
-            
-            // Zorg dat canvas een initiële grootte heeft
-            canvas.width = 800;
-            canvas.height = 600;
-        });
-        
-        // Kleurenpalet opzetten
-        function setupColorPalette() {
-            const palette = document.getElementById('colorPalette');
-            palette.innerHTML = '';
-            
-            colors.forEach(color => {
-                const colorSwatch = document.createElement('div');
-                colorSwatch.className = 'color-swatch';
-                colorSwatch.style.backgroundColor = color;
-                colorSwatch.dataset.color = color;
-                colorSwatch.title = color;
-                
-                if (color === currentColor) {
-                    colorSwatch.classList.add('active');
-                }
-                
-                colorSwatch.addEventListener('click', () => {
-                    // Verwijder active class van alle swatches
-                    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
-                    // Voeg active class toe aan geklikte swatch
-                    colorSwatch.classList.add('active');
-                    currentColor = color;
-                    document.getElementById('customColor').value = color;
-                    isEraser = false;
-                    
-                    // Update brush preview kleur
-                    document.getElementById('brushPreview').style.backgroundColor = color;
-                    
-                    // Update tool status
-                    document.getElementById('brushTool').classList.add('active');
-                    document.getElementById('eraserTool').classList.remove('active');
-                });
-                
-                palette.appendChild(colorSwatch);
-            });
-        }
-        
-        // Event listeners instellen
-        function setupEventListeners() {
-            // Input method switcher
-            document.getElementById('uploadMethod').addEventListener('click', switchToUpload);
-            document.getElementById('screenshotMethod').addEventListener('click', switchToScreenshot);
-            
-            // Afbeelding uploaden
-            const uploadArea = document.getElementById('uploadArea');
-            const imageInput = document.getElementById('imageInput');
-            
-            uploadArea.addEventListener('click', () => {
-                imageInput.click();
-            });
-            
-            uploadArea.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                uploadArea.classList.add('highlight');
-            });
-            
-            uploadArea.addEventListener('dragleave', () => {
-                uploadArea.classList.remove('highlight');
-            });
-            
-            uploadArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                uploadArea.classList.remove('highlight');
-                
-                if (e.dataTransfer.files.length) {
-                    handleImageUpload(e.dataTransfer.files[0]);
-                }
-            });
-            
-            imageInput.addEventListener('change', (e) => {
-                if (e.target.files.length) {
-                    handleImageUpload(e.target.files[0]);
-                }
-            });
-            
-            // Screenshot knop
-            document.getElementById('captureBtn').addEventListener('click', () => {
-                alert('In deze demo werkt de screenshot functionaliteit niet. Upload een afbeelding om te beginnen.');
-            });
-            
-            // Aangepaste kleur
-            document.getElementById('customColor').addEventListener('input', (e) => {
-                currentColor = e.target.value;
-                isEraser = false;
-                
-                // Update active swatch
-                const swatches = document.querySelectorAll('.color-swatch');
-                let found = false;
-                swatches.forEach(swatch => {
-                    if (swatch.dataset.color === currentColor) {
-                        swatch.classList.add('active');
-                        found = true;
-                    } else {
-                        swatch.classList.remove('active');
-                    }
-                });
-                
-                // Als kleur niet in palet staat, maak alle inactief
-                if (!found) {
-                    swatches.forEach(swatch => swatch.classList.remove('active'));
-                }
-                
-                document.getElementById('brushTool').classList.add('active');
-                document.getElementById('eraserTool').classList.remove('active');
-                document.getElementById('brushPreview').style.backgroundColor = currentColor;
-            });
-            
-            // Pen dikte
-            const brushSizeSlider = document.getElementById('brushSize');
-            brushSizeSlider.addEventListener('input', (e) => {
-                brushSize = parseInt(e.target.value);
-                document.getElementById('brushSizeValue').textContent = `${brushSize}px`;
-                document.getElementById('brushStatus').textContent = `Dikte: ${brushSize}px`;
-                updateBrushPreview();
-            });
-            
-            // Tool selectie
-            document.getElementById('brushTool').addEventListener('click', selectBrushTool);
-            document.getElementById('eraserTool').addEventListener('click', selectEraserTool);
-            document.getElementById('clearTool').addEventListener('click', clearDrawing);
-            
-            // Zoom controls
-            document.getElementById('zoomIn').addEventListener('click', () => zoom(1.2));
-            document.getElementById('zoomOut').addEventListener('click', () => zoom(0.8));
-            document.getElementById('resetZoomBtn').addEventListener('click', resetZoom);
-            
-            // Muiswiel voor zoom
-            canvasWrapper.addEventListener('wheel', handleMouseWheel, { passive: false });
-            
-            // Toetsenbord events voor panning met Shift
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'Shift') {
-                    shiftPressed = true;
-                    if (isDrawing) {
-                        isPanning = true;
-                        canvas.style.cursor = 'grab';
-                    }
-                }
-                
-                // Sneltoetsen
-                if (e.ctrlKey || e.metaKey) {
-                    if (e.key === 'z' || e.key === 'Z') {
-                        e.preventDefault();
-                        undo();
-                    } else if (e.key === 'y' || e.key === 'Y') {
-                        e.preventDefault();
-                        redo();
-                    }
-                }
-                
-                if (e.key === 'b' || e.key === 'B') {
-                    e.preventDefault();
-                    selectBrushTool();
-                } else if (e.key === 'e' || e.key === 'E') {
-                    e.preventDefault();
-                    selectEraserTool();
-                }
-            });
-            
-            window.addEventListener('keyup', (e) => {
-                if (e.key === 'Shift') {
-                    shiftPressed = false;
-                    isPanning = false;
-                    canvas.style.cursor = 'crosshair';
-                }
-            });
-            
-            // Canvas events
-            canvas.addEventListener('mousedown', startDrawing);
-            canvas.addEventListener('mousemove', draw);
-            canvas.addEventListener('mouseup', stopDrawing);
-            canvas.addEventListener('mouseleave', stopDrawing);
-            
-            // Touch events voor mobiele apparaten
-            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-            canvas.addEventListener('touchend', stopDrawing);
-            
-            // Actie knoppen
-            document.getElementById('undoBtn').addEventListener('click', undo);
-            document.getElementById('redoBtn').addEventListener('click', redo);
-            document.getElementById('saveBtn').addEventListener('click', saveImage);
-        }
-        
-        // Hulp functies voor UI
-        function switchToUpload() {
-            document.getElementById('uploadMethod').classList.add('active');
-            document.getElementById('screenshotMethod').classList.remove('active');
-            document.getElementById('uploadArea').classList.remove('hidden');
-            document.getElementById('screenshotSection').classList.add('hidden');
-        }
-        
-        function switchToScreenshot() {
-            document.getElementById('uploadMethod').classList.remove('active');
-            document.getElementById('screenshotMethod').classList.add('active');
-            document.getElementById('uploadArea').classList.add('hidden');
-            document.getElementById('screenshotSection').classList.remove('hidden');
-        }
-        
-        function selectBrushTool() {
-            isEraser = false;
-            document.getElementById('brushTool').classList.add('active');
-            document.getElementById('eraserTool').classList.remove('active');
-        }
-        
-        function selectEraserTool() {
-            isEraser = true;
-            document.getElementById('brushTool').classList.remove('active');
-            document.getElementById('eraserTool').classList.add('active');
-        }
-        
-        // Afbeelding upload handler - GECORRIGEERDE VERSIE
-        function handleImageUpload(file) {
-            if (!file || !file.type.match('image.*')) {
-                alert('Selecteer een afbeelding bestand (JPG, PNG, GIF, WebP)');
-                return;
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                const img = new Image();
-                img.onload = function() {
-                    uploadedImage = img;
-                    canvasPlaceholder.style.display = 'none';
-                    
-                    // Pas canvas aan aan afbeelding grootte
-                    canvas.width = img.width;
-                    canvas.height = img.height;
-                    
-                    // Reset zoom en positie
-                    resetZoom();
-                    
-                    // Teken de afbeelding op canvas
-                    updateCanvas();
-                    
-                    // Sla initiële staat op in geschiedenis
-                    saveToHistory();
-                    
-                    // Update status
-                    document.getElementById('cursorPosition').textContent = `Afbeelding: ${img.width}x${img.height}`;
-                };
-                img.onerror = function() {
-                    alert('Fout bij het laden van de afbeelding. Probeer een ander bestand.');
-                };
-                img.src = event.target.result;
-            };
-            reader.onerror = function() {
-                alert('Fout bij het lezen van het bestand.');
-            };
-            reader.readAsDataURL(file);
-        }
-        
-        // Zoom functies
-        function zoom(factor) {
-            zoomLevel *= factor;
-            
-            // Limiteer zoom tussen 0.01x en 50x
-            zoomLevel = Math.max(0.01, Math.min(50, zoomLevel));
-            
-            // Update zoom level display
-            const zoomPercent = Math.round(zoomLevel * 100);
-            document.getElementById('zoomLevelDisplay').textContent = `${zoomPercent}%`;
-            document.getElementById('zoomStatus').textContent = `Zoom: ${zoomPercent}%`;
-            
-            // Update canvas weergave
-            updateCanvas();
-        }
-        
-        function handleMouseWheel(e) {
-            e.preventDefault();
-            
-            // Zoom in/uit op basis van scroll richting
-            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-            zoom(zoomFactor);
-        }
-        
-        function resetZoom() {
-            zoomLevel = 1;
-            offsetX = 0;
-            offsetY = 0;
-            document.getElementById('zoomLevelDisplay').textContent = '100%';
-            document.getElementById('zoomStatus').textContent = 'Zoom: 100%';
-            updateCanvas();
-        }
-        
-        // Canvas update functie
-        function updateCanvas() {
-            // Clear canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // Save context state
-            ctx.save();
-            
-            // Apply zoom and pan transformations
-            ctx.translate(offsetX, offsetY);
-            ctx.scale(zoomLevel, zoomLevel);
-            
-            // Draw uploaded image if exists
-            if (uploadedImage) {
-                ctx.drawImage(uploadedImage, 0, 0);
-            }
-            
-            // Restore context state
-            ctx.restore();
-        }
-        
-        // Teken functies
-        function startDrawing(e) {
-            if (shiftPressed) {
-                // Start panning als shift is ingedrukt
-                isPanning = true;
-                lastPanX = e.clientX;
-                lastPanY = e.clientY;
-                canvas.style.cursor = 'grabbing';
-                return;
-            }
-            
-            isDrawing = true;
-            [lastX, lastY] = getCanvasCoordinates(e);
-            
-            // Begin een nieuw pad
-            ctx.save();
-            ctx.translate(offsetX, offsetY);
-            ctx.scale(zoomLevel, zoomLevel);
-            
-            ctx.beginPath();
-            ctx.moveTo(lastX, lastY);
-            ctx.lineWidth = brushSize;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = isEraser ? '#ffffff' : currentColor;
-            ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
-            
-            ctx.restore();
-        }
-        
-        function draw(e) {
-            if (isPanning && shiftPressed) {
-                // Panning logica
-                const deltaX = e.clientX - lastPanX;
-                const deltaY = e.clientY - lastPanY;
-                
-                offsetX += deltaX;
-                offsetY += deltaY;
-                
-                lastPanX = e.clientX;
-                lastPanY = e.clientY;
-                
-                updateCanvas();
-                return;
-            }
-            
-            if (!isDrawing) return;
-            
-            e.preventDefault();
-            
-            const [x, y] = getCanvasCoordinates(e);
-            
-            // Teken lijn
-            ctx.save();
-            ctx.translate(offsetX, offsetY);
-            ctx.scale(zoomLevel, zoomLevel);
-            
-            ctx.lineTo(x, y);
-            ctx.stroke();
-            
-            ctx.restore();
-            
-            // Update cursor positie
-            updateCursorPosition(x, y);
-            
-            // Update laatste positie
-            [lastX, lastY] = [x, y];
-        }
-        
-        function stopDrawing() {
-            if (isDrawing) {
-                isDrawing = false;
-                saveToHistory();
-            }
-            
-            if (isPanning) {
-                isPanning = false;
-                canvas.style.cursor = shiftPressed ? 'grab' : 'crosshair';
-            }
-        }
-        
-        // Hulp functies
-        function getCanvasCoordinates(e) {
-            const rect = canvas.getBoundingClientRect();
-            let clientX, clientY;
-            
-            if (e.touches && e.touches.length) {
-                clientX = e.touches[0].clientX;
-                clientY = e.touches[0].clientY;
-            } else {
-                clientX = e.clientX;
-                clientY = e.clientY;
-            }
-            
-            // Pas coördinaten aan voor zoom en pan
-            const x = (clientX - rect.left - offsetX) / zoomLevel;
-            const y = (clientY - rect.top - offsetY) / zoomLevel;
-            
-            return [x, y];
-        }
-        
-        function updateCursorPosition(x, y) {
-            if (!uploadedImage) return;
-            
-            document.getElementById('cursorPosition').textContent = 
-                `Positie: ${Math.round(x)}, ${Math.round(y)}`;
-        }
-        
-        function updateBrushPreview() {
-            const brushPreview = document.getElementById('brushPreview');
-            const size = Math.max(brushSize, 5);
-            brushPreview.style.width = `${size}px`;
-            brushPreview.style.height = `${size}px`;
-        }
-        
-        // Touch event handlers
-        function handleTouchStart(e) {
-            e.preventDefault();
-            if (e.touches.length === 1) {
-                startDrawing(e.touches[0]);
-            }
-        }
-        
-        function handleTouchMove(e) {
-            e.preventDefault();
-            if (e.touches.length === 1) {
-                draw(e.touches[0]);
-            }
-        }
-        
-        // Geschiedenis functies
-        function saveToHistory() {
-            // Verwijder toekomstige geschiedenis als we ergens in het midden staan
-            if (historyIndex < drawingHistory.length - 1) {
-                drawingHistory = drawingHistory.slice(0, historyIndex + 1);
-            }
-            
-            // Sla huidige canvas staat op
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            drawingHistory.push(imageData);
-            historyIndex = drawingHistory.length - 1;
-            
-            // Limiteer geschiedenis grootte
-            if (drawingHistory.length > 20) {
-                drawingHistory.shift();
-                historyIndex--;
-            }
-        }
-        
-        function undo() {
-            if (historyIndex > 0) {
-                historyIndex--;
-                const imageData = drawingHistory[historyIndex];
-                ctx.putImageData(imageData, 0, 0);
-            } else if (historyIndex === 0) {
-                // Terug naar originele afbeelding
-                historyIndex = -1;
-                updateCanvas();
-            }
-        }
-        
-        function redo() {
-            if (historyIndex < drawingHistory.length - 1) {
-                historyIndex++;
-                const imageData = drawingHistory[historyIndex];
-                ctx.putImageData(imageData, 0, 0);
-            }
-        }
-        
-        // Canvas acties
-        function clearDrawing() {
-            if (!uploadedImage) {
-                alert('Upload eerst een afbeelding.');
-                return;
-            }
-            
-            if (confirm('Weet je zeker dat je de hele tekening wilt verwijderen?')) {
-                updateCanvas();
-                saveToHistory();
-            }
-        }
-        
-        function saveImage() {
-            if (!uploadedImage) {
-                alert('Upload eerst een afbeelding om op te slaan.');
-                return;
-            }
-            
-            // Maak een tijdelijk canvas voor de gecombineerde afbeelding
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = canvas.height;
-            const tempCtx = tempCanvas.getContext('2d');
-            
-            // Teken de originele afbeelding
-            tempCtx.drawImage(uploadedImage, 0, 0);
-            
-            // Teken de tekening eroverheen
-            tempCtx.drawImage(canvas, 0, 0);
-            
-            // Maak een download link
-            const link = document.createElement('a');
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            link.download = `tekening-${timestamp}.png`;
-            link.href = tempCanvas.toDataURL('image/png');
-            link.click();
-        }
-    </script>
-</body>
-</html>
+<html lang="nl"><head><link rel="stylesheet" href="styles.css"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tekenen over Afbeeldingen</title>
+</head><body>
+<header><h1>🎨 Tekenen over Afbeeldingen</h1><p>Upload een foto → teken erover → zoom in → download</p></header>
+<div class="wrap">
+<div style="text-align:center;margin-bottom:10px">
+<button onclick="document.getElementById('file').click()">📁 Upload afbeelding</button>
+<button class="sec" onclick="blankCanvas()">⬜ Leeg wit canvas</button>
+<button class="sec" onclick="transparentCanvas()">🔲 Transparant canvas</button>
+<input type="file" id="file" accept="image/*" hidden>
+<a href="index.html"><button class="sec">🏠 Home</button></a>
+</div>
+<div class="toolbar">
+<div class="toolgroup" id="tools">
+<button class="on" data-tool="pen" onclick="setTool('pen')">✏️ Pen</button>
+<button data-tool="marker" onclick="setTool('marker')">🖍️ Markeerstift</button>
+<button data-tool="eraser" onclick="setTool('eraser')">🧽 Gum</button>
+<button data-tool="line" onclick="setTool('line')">📏 Lijn</button>
+<button data-tool="arrow" onclick="setTool('arrow')">➡️ Pijl</button>
+<button data-tool="rect" onclick="setTool('rect')">⬛ Rechthoek</button>
+<button data-tool="circle" onclick="setTool('circle')">⭕ Cirkel</button>
+<button data-tool="text" onclick="setTool('text')">🔤 Tekst</button>
+</div>
+<div>Kleur: <input type="color" id="color" value="#ff0000" oninput="setColor(this.value)">
+<span id="swatches">
+<span class="sw on" style="background:#ff0000" onclick="setColor('#ff0000',this)"></span>
+<span class="sw" style="background:#facc15" onclick="setColor('#facc15',this)"></span>
+<span class="sw" style="background:#22c55e" onclick="setColor('#22c55e',this)"></span>
+<span class="sw" style="background:#38bdf8" onclick="setColor('#38bdf8',this)"></span>
+<span class="sw" style="background:#a855f7" onclick="setColor('#a855f7',this)"></span>
+<span class="sw" style="background:#ec4899" onclick="setColor('#ec4899',this)"></span>
+<span class="sw" style="background:#f97316" onclick="setColor('#f97316',this)"></span>
+<span class="sw" style="background:#000000" onclick="setColor('#000000',this)"></span>
+<span class="sw" style="background:#ffffff" onclick="setColor('#ffffff',this)"></span>
+</span></div>
+<div>Dikte: <input type="range" id="size" min="1" max="60" value="6" oninput="document.getElementById('sizeVal').textContent=this.value+'px'"><span id="sizeVal">6px</span></div>
+<div>Tekst-grootte: <input type="range" id="fontSize" min="12" max="120" value="32" oninput="document.getElementById('fontVal').textContent=this.value+'px'"><span id="fontVal">32px</span></div>
+<div class="toolgroup">
+<button class="sec" onclick="undo()">↩️ Ongedaan</button>
+<button class="sec" onclick="redo()">↪️ Opnieuw</button>
+<button class="sec" onclick="clearDraw()">🗑️ Tekening wissen</button>
+</div>
+</div>
+<div class="toolbar" style="margin-top:8px">
+<b>🔍 Zoomen:</b>
+<button class="sec" onclick="setZoom(zoom*0.8)">➖ Uit</button>
+<button class="sec" onclick="setZoom(1)">100%</button>
+<button class="sec" onclick="setZoom(zoom*1.25)">➕ In</button>
+<input type="range" id="zoomSlider" min="20" max="400" value="100" oninput="setZoom(this.value/100)"><span id="zoomVal">100%</span>
+<button class="sec" onclick="fitView()">📐 Passend</button>
+<button class="sec" onclick="centerView()">🎯 Centreren</button>
+<label><input type="checkbox" id="panMode" onchange="updateCursor()"> ✋ Sleep-modus (verplaats beeld i.p.v. tekenen)</label>
+<button onclick="downloadNow()" style="margin-left:auto">⬇️ Download als PNG</button>
+</div>
+<div class="stagewrap"><div id="viewport"><div id="zoomLayer">
+<canvas id="imgCanvas"></canvas><canvas id="drawCanvas"></canvas>
+</div></div></div>
+<p class="hint"><b>Zo werkt het:</b> • Tekenen: klik + sleep op de foto • Inzoomen: scroll met je muiswieltje, of gebruik de zoom-slider • Verplaatsen: vink ✋ Sleep-modus aan en sleep, of hou de spatiebalk ingedrukt • Tekst: kies 🔤 Tekst, klik op de foto, typ je tekst, Enter = plaatsen • Gum: veeg je tekening weg (de foto blijft!) • Downloaden: hij plakt foto + tekening samen als 1 PNG in volle kwaliteit.</p>
+<p id="status" class="hint">Upload eerst een afbeelding, of start met een leeg canvas.</p>
+</div>
+<script>
+let imgCanvas=document.getElementById('imgCanvas'), drawCanvas=document.getElementById('drawCanvas');
+let ictx=imgCanvas.getContext('2d'), dctx=drawCanvas.getContext('2d');
+let zoomLayer=document.getElementById('zoomLayer'), viewport=document.getElementById('viewport');
+let tool='pen', color='#ff0000', size=6, zoom=1, panX=0, panY=0;
+let drawing=false, startPos=null, previewImg=null, spaceDown=false;
+let undoStack=[], redoStack=[];
+let bgImg=null, W=900, H=600;
+function applyTransform(){ zoomLayer.style.transform=`translate(calc(-50% + ${panX}px), calc(-50% + ${panY}px)) scale(${zoom})`; document.getElementById('zoomVal').textContent=Math.round(zoom*100)+'%'; document.getElementById('zoomSlider').value=Math.round(zoom*100); }
+function setZoom(z){ zoom=Math.max(0.2,Math.min(4,z)); applyTransform(); }
+function fitView(){ let vw=viewport.clientWidth, vh=viewport.clientHeight; zoom=Math.min((vw-40)/W,(vh-40)/H); panX=0; panY=0; applyTransform(); }
+function centerView(){ panX=0; panY=0; applyTransform(); }
+function resizeCanvases(w,h){ W=w; H=h; imgCanvas.width=w; imgCanvas.height=h; drawCanvas.width=w; drawCanvas.height=h; imgCanvas.style.width=w+'px'; imgCanvas.style.height=h+'px'; drawCanvas.style.width=w+'px'; drawCanvas.style.height=h+'px'; zoomLayer.style.width=w+'px'; zoomLayer.style.height=h+'px'; }
+function saveState(){ try{ undoStack.push(dctx.getImageData(0,0,W,H)); if(undoStack.length>50) undoStack.shift(); redoStack=[]; }catch(e){} }
+function undo(){ if(!undoStack.length) return; redoStack.push(dctx.getImageData(0,0,W,H)); let prev=undoStack.pop(); dctx.putImageData(prev,0,0); }
+function redo(){ if(!redoStack.length) return; undoStack.push(dctx.getImageData(0,0,W,H)); let nxt=redoStack.pop(); dctx.putImageData(nxt,0,0); }
+function clearDraw(){ saveState(); dctx.clearRect(0,0,W,H); }
+function setTool(t){ tool=t; document.querySelectorAll('#tools button').forEach(b=>b.className=b.dataset.tool===t?'on':''); updateCursor(); }
+function setColor(c,el){ color=c; document.getElementById('color').value=c; document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on')); if(el) el.classList.add('on'); }
+function updateCursor(){ let pan=document.getElementById('panMode').checked||spaceDown; viewport.style.cursor=pan?'grab':'crosshair'; drawCanvas.style.cursor=pan?'grab':'crosshair'; }
+function loadImage(img){ let maxW=1400; let s=Math.min(1,maxW/img.naturalWidth); let w=Math.round(img.naturalWidth*s), h=Math.round(img.naturalHeight*s); resizeCanvases(w,h); ictx.clearRect(0,0,w,h); ictx.drawImage(img,0,0,w,h); dctx.clearRect(0,0,w,h); undoStack=[]; redoStack=[]; bgImg=img; fitView(); document.getElementById('status').textContent=`✅ Afbeelding geladen: ${img.naturalWidth} x ${img.naturalHeight}px — teken er nu overheen!`; }
+function blankCanvas(){ resizeCanvases(1000,700); ictx.fillStyle='#ffffff'; ictx.fillRect(0,0,1000,700); dctx.clearRect(0,0,1000,700); fitView(); document.getElementById('status').textContent='✅ Leeg wit canvas (1000 x 700).'; }
+function transparentCanvas(){ resizeCanvases(1000,700); ictx.clearRect(0,0,1000,700); dctx.clearRect(0,0,1000,700); fitView(); document.getElementById('status').textContent='✅ Transparant canvas (1000 x 700) — downloadt als PNG met transparantie.'; }
+document.getElementById('file').addEventListener('change',e=>{let f=e.target.files[0]; if(!f)return; let r=new FileReader(); r.onload=()=>{let img=new Image(); img.onload=()=>loadImage(img); img.src=r.result;}; r.readAsDataURL(f);});
+document.addEventListener('paste',e=>{let it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/')); if(!it)return; let f=it.getAsFile(); let r=new FileReader(); r.onload=()=>{let img=new Image(); img.onload=()=>loadImage(img); img.src=r.result;}; r.readAsDataURL(f);});
+function toCanvas(e){ let r=drawCanvas.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H}; }
+function drawShape(x0,y0,x1,y1,preview){
+ if(preview) dctx.putImageData(previewImg,0,0);
+ dctx.strokeStyle=color; dctx.fillStyle=color; dctx.lineWidth=size; dctx.lineCap='round'; dctx.lineJoin='round';
+ if(tool==='line'){ dctx.beginPath(); dctx.moveTo(x0,y0); dctx.lineTo(x1,y1); dctx.stroke(); }
+ if(tool==='arrow'){ let ang=Math.atan2(y1-y0,x1-x0); dctx.beginPath(); dctx.moveTo(x0,y0); dctx.lineTo(x1,y1); dctx.stroke();
+  let hs=size*3+10; dctx.beginPath(); dctx.moveTo(x1,y1); dctx.lineTo(x1-hs*Math.cos(ang-0.4),y1-hs*Math.sin(ang-0.4)); dctx.lineTo(x1-hs*Math.cos(ang+0.4),y1-hs*Math.sin(ang+0.4)); dctx.closePath(); dctx.fill(); }
+ if(tool==='rect'){ dctx.strokeRect(x0,y0,x1-x0,y1-y0); }
+ if(tool==='circle'){ let rx=Math.abs(x1-x0)/2, ry=Math.abs(y1-y0)/2; dctx.beginPath(); dctx.ellipse((x0+x1)/2,(y0+y1)/2,rx,ry,0,0,Math.PI*2); dctx.stroke(); }
+}
+drawCanvas.addEventListener('pointerdown',e=>{
+ if(document.getElementById('panMode').checked||spaceDown){ drawCanvas.setPointerCapture(e.pointerId); drawing='pan'; startPos={x:e.clientX,y:e.clientY,panX,panY}; return; }
+ let p=toCanvas(e);
+ if(tool==='text'){ let t=prompt('Wat moet er staan?'); if(t){ saveState(); dctx.fillStyle=color; dctx.font=`bold ${document.getElementById('fontSize').value}px Arial`; dctx.fillText(t,p.x,p.y); } return; }
+ drawing=true; startPos=p; drawCanvas.setPointerCapture(e.pointerId);
+ saveState();
+ if(tool==='pen'||tool==='marker'||tool==='eraser'){ dctx.beginPath(); dctx.moveTo(p.x,p.y); }
+ if(tool==='line'||tool==='arrow'||tool==='rect'||tool==='circle'){ previewImg=dctx.getImageData(0,0,W,H); }
+});
+drawCanvas.addEventListener('pointermove',e=>{
+ if(drawing==='pan'){ panX=startPos.panX+(e.clientX-startPos.x); panY=startPos.panY+(e.clientY-startPos.y); applyTransform(); return; }
+ if(!drawing) return; let p=toCanvas(e);
+ if(tool==='pen'){ dctx.strokeStyle=color; dctx.lineWidth=size; dctx.lineCap='round'; dctx.lineJoin='round'; dctx.lineTo(p.x,p.y); dctx.stroke(); dctx.beginPath(); dctx.moveTo(p.x,p.y); }
+ else if(tool==='marker'){ dctx.globalAlpha=0.45; dctx.strokeStyle=color; dctx.lineWidth=size*3; dctx.lineCap='round'; dctx.lineTo(p.x,p.y); dctx.stroke(); dctx.globalAlpha=1; dctx.beginPath(); dctx.moveTo(p.x,p.y); }
+ else if(tool==='eraser'){ dctx.globalCompositeOperation='destination-out'; dctx.lineWidth=size*3; dctx.lineCap='round'; dctx.lineTo(p.x,p.y); dctx.stroke(); dctx.beginPath(); dctx.moveTo(p.x,p.y); dctx.globalCompositeOperation='source-over'; }
+ else if(['line','arrow','rect','circle'].includes(tool)){ drawShape(startPos.x,startPos.y,p.x,p.y,true); }
+});
+function endDraw(e){ if(drawing==='pan'){ drawing=false; return; } if(!drawing) return; let p=toCanvas(e);
+ if(['line','arrow','rect','circle'].includes(tool)){ dctx.putImageData(previewImg,0,0); drawShape(startPos.x,startPos.y,p.x,p.y,false); }
+ drawing=false; }
+drawCanvas.addEventListener('pointerup',endDraw);
+drawCanvas.addEventListener('pointercancel',()=>drawing=false);
+viewport.addEventListener('wheel',e=>{ e.preventDefault(); setZoom(zoom + (e.deltaY<0?0.15:-0.15)); },{passive:false});
+document.addEventListener('keydown',e=>{ if(e.code==='Space'&&!e.target.matches('input,textarea')){ spaceDown=true; updateCursor(); e.preventDefault(); } if((e.ctrlKey||e.metaKey)&&e.key==='z'){ e.preventDefault(); undo(); } if((e.ctrlKey||e.metaKey)&&e.key==='y'){ e.preventDefault(); redo(); } });
+document.addEventListener('keyup',e=>{ if(e.code==='Space'){ spaceDown=false; updateCursor(); } });
+function downloadNow(){
+ let off=document.createElement('canvas'); off.width=W; off.height=H; let o=off.getContext('2d');
+ o.drawImage(imgCanvas,0,0); o.drawImage(drawCanvas,0,0);
+ let a=document.createElement('a'); a.download='tekening.png'; a.href=off.toDataURL('image/png'); a.click();
+ document.getElementById('status').textContent=`✅ Gedownload als PNG (${W} x ${H}px) — foto + tekening samengevoegd!`;
+}
+resizeCanvases(900,600); ictx.fillStyle='#ffffff'; ictx.fillRect(0,0,900,600); fitView(); applyTransform();
+</script></body></html>
