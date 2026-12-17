@@ -1,23 +1,7 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head><link rel="stylesheet" href="styles.css"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Achtergrond Verwijderaar - Wit Weg</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0f172a;color:#fff}
-header{padding:18px;text-align:center}h1{margin:0;font-size:30px}.wrap{max-width:1000px;margin:auto;padding:14px}
-.drop{border:3px dashed #22c55e;border-radius:16px;padding:22px;text-align:center;background:#1e293b}
-button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:#22c55e;color:#000;margin:4px}
-button.sec{background:#334155;color:#fff}button.on{background:#facc15}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-@media(max-width:800px){.grid{grid-template-columns:1fr}}
-.card{background:#1e293b;border-radius:16px;padding:14px}
-img,canvas{max-width:100%;border-radius:12px}
-.checker{background-image:repeating-conic-gradient(#666 0% 25%,#999 0% 50%);background-size:20px 20px}
-.tip{font-size:13px;opacity:.8;line-height:1.6}
-label{display:block;margin:8px 0;font-size:14px}
-input[type=range]{width:100%}
-.status{padding:10px;border-radius:10px;background:#020617;margin-top:10px;font-weight:700}
-.ok{background:#14532d}.busy{background:#713f12}
-</style></head><body>
+</head><body>
 <header><h1>✂️ Achtergrond Verwijderaar</h1><p>Upload of screenshot → Wit verwijderen → Goed uitsnijden → Direct downloaden</p></header>
 <div class="wrap">
 <div class="drop" id="drop">
@@ -59,10 +43,7 @@ function showImg(src,name){
   if(document.getElementById('autoProcess').checked) process(true);
   else setStatus('Foto geladen. Klik op Opnieuw verwerken.'); };
 }
-function isWhite(r,g,b,thr){
- let mx=Math.max(r,g,b), mn=Math.min(r,g,b);
- return mn>=thr-15 && mx>=thr && (mx-mn)<=28;
-}
+function isWhite(r,g,b,thr){let mx=Math.max(r,g,b), mn=Math.min(r,g,b);return mn>=thr-15 && mx>=thr && (mx-mn)<=28;}
 function process(auto){
  if(!origImg) return; setStatus('⏳ Verwerken... wit verwijderen + uitsnijden...','busy');
  setTimeout(()=>{
@@ -77,22 +58,14 @@ function process(auto){
   let remove=new Uint8Array(W*H);
   if(useFlood){
    let q=[]; let seen=new Uint8Array(W*H);
-   function push(x,y){let idx=y*W+x; if(seen[idx])return; seen[idx]=1;
-    let i=idx*4; if(isWhite(d[i],d[i+1],d[i+2],thr)){remove[idx]=1; q.push(idx);} }
+   function push(x,y){let idx=y*W+x; if(seen[idx])return; seen[idx]=1;let i=idx*4; if(isWhite(d[i],d[i+1],d[i+2],thr)){remove[idx]=1; q.push(idx);} }
    for(let x=0;x<W;x++){push(x,0); push(x,H-1);}
    for(let y=0;y<H;y++){push(0,y); push(W-1,y);}
-   while(q.length){let cur=q.pop(); let x=cur%W, y=(cur/W)|0;
-    if(x>0)push(x-1,y); if(x<W-1)push(x+1,y); if(y>0)push(x,y-1); if(y<H-1)push(x,y+1);}
-  } else {
-   for(let i=0;i<W*H;i++){let j=i*4; if(isWhite(d[j],d[j+1],d[j+2],thr)) remove[i]=1;}
-  }
+   while(q.length){let cur=q.pop(); let x=cur%W, y=(cur/W)|0;if(x>0)push(x-1,y); if(x<W-1)push(x+1,y); if(y>0)push(x,y-1); if(y<H-1)push(x,y+1);}
+  } else {for(let i=0;i<W*H;i++){let j=i*4; if(isWhite(d[j],d[j+1],d[j+2],thr)) remove[i]=1;}}
   for(let i=0;i<W*H;i++){
    if(remove[i]){ d[i*4+3]=0; }
-   else if(feather){
-    let x=i%W, y=(i/W)|0, near=false;
-    for(let dy=-1;dy<=1&&!near;dy++) for(let dx=-1;dx<=1;dx++){let nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H)continue; if(remove[ny*W+nx]){near=true;break;}}
-    if(near){let j=i*4; if(isWhite(d[j],d[j+1],d[j+2],thr-18)) d[j+3]=140;}
-   }
+   else if(feather){let x=i%W, y=(i/W)|0, near=false;for(let dy=-1;dy<=1&&!near;dy++) for(let dx=-1;dx<=1;dx++){let nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H)continue; if(remove[ny*W+nx]){near=true;break;}}if(near){let j=i*4; if(isWhite(d[j],d[j+1],d[j+2],thr-18)) d[j+3]=140;}}
   }
   ctx.putImageData(id,0,0);
   let minX=W, minY=H, maxX=-1, maxY=-1;
@@ -100,10 +73,9 @@ function process(auto){
   let out=document.getElementById('out');
   if(maxX<0){ setStatus('❌ Alles was wit — verlaag de wit-drempel en probeer opnieuw.'); out.width=W; out.height=H; let octx=out.getContext('2d'); octx.drawImage(c,0,0); return; }
   let tw=maxX-minX+1, th=maxY-minY+1;
-  if(doTrim){
-   out.width=tw; out.height=th; let octx=out.getContext('2d'); octx.drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
-  } else { out.width=W; out.height=H; let octx=out.getContext('2d'); octx.drawImage(c,0,0); }
-  document.getElementById('resultInfo').textContent=`Resultaat: ${tw} x ${th}px — uitgesneden van ${W}x${H}px. ${W-tw} px links/rechts + ${H-th} px boven/onder wit weggesneden. Geen extra marges.`;
+  if(doTrim){out.width=tw; out.height=th; let octx=out.getContext('2d'); octx.drawImage(c, minX, minY, tw, th, 0, 0, tw, th);}
+  else { out.width=W; out.height=H; let octx=out.getContext('2d'); octx.drawImage(c,0,0); }
+  document.getElementById('resultInfo').textContent=`Resultaat: ${tw} x ${th}px — uitgesneden van ${W}x${H}px. Geen extra marges.`;
   setStatus(`✅ Klaar! Wit verwijderd + uitgesneden naar ${tw} x ${th}px.`,'ok');
   if(auto && document.getElementById('autoDownload').checked){ downloadNow(true); }
  }, 30);
