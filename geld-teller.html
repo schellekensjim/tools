@@ -1,24 +1,7 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head><link rel="stylesheet" href="styles.css"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GeldTeller V4 - Sleep-een-vakje</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0f172a;color:#fff}
-header{padding:16px;text-align:center}.wrap{max-width:1080px;margin:auto;padding:12px}
-.drop{border:3px dashed #22c55e;border-radius:16px;padding:16px;text-align:center;background:#1e293b}
-button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#22c55e;color:#000;margin:3px}
-button.sec{background:#334155;color:#fff}button.on{background:#facc15;color:#000}
-.grid{display:grid;grid-template-columns:1fr 370px;gap:14px;margin-top:12px}
-@media(max-width:850px){.grid{grid-template-columns:1fr}}
-.card{background:#1e293b;border-radius:16px;padding:14px}
-img,video,canvas{max-width:100%;border-radius:12px}.total{font-size:46px;font-weight:900;color:#facc15;text-align:center}
-.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #334155}
-.mini{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#000}
-.c2{background:#d4a017}.c1{background:#eab308}.c50{background:#f59e0b}.c20{background:#fbbf24}.c10{background:#fde68a}.c5{background:#f59e0b}.c2c{background:#b45309;color:#fff}.c1c{background:#92400e;color:#fff}
-.bill{border-radius:6px;padding:6px 10px;font-weight:800;color:#000}
-.tip{font-size:13px;opacity:.8;line-height:1.5}
-#overlay{cursor:crosshair;width:100%;touch-action:none}
-.modebar{margin:8px 0}
-</style></head><body>
+</head><body>
 <header><h1>💶 GeldTeller V4</h1><p>Geen gokken meer — sleep een vakje om elk briefje / munt</p></header>
 <div class="wrap">
 <div class="drop" id="drop"><p><b>Sleep / Upload / Plak met Ctrl+V / Foto maken</b></p>
@@ -69,14 +52,8 @@ function chg(id,dl){counts[id]=Math.max(0,counts[id]+dl);render();}
 function resetAll(){DENOMS.forEach(d=>counts[d.id]=0);detections=[];document.getElementById('log').innerHTML='';drawOverlay();render();}
 function setMode(m){mode=m;document.getElementById('btnBox').className=m==='box'?'on':'sec';document.getElementById('btnTap').className=m==='tap'?'on':'sec';document.getElementById('btnAuto').className=m==='auto'?'on':'sec';document.getElementById('status').textContent=m==='box'?'Sleep een vakje om een briefje/munt.':m==='tap'?'Tik op een briefje/munt en kies zelf.':'Auto: ik probeer hout + huid te negeren en randen te vinden.';}
 function hueOf(r,g,b){let mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx===mn)return 0;if(mx===r)return (60*((g-b)/(mx-mn))+360)%360;if(mx===g)return 60*((b-r)/(mx-mn))+120;return 60*((r-g)/(mx-mn))+240;}
-function isWood(r,g,b){
- let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
- return h>=18&&h<=42&&sat>=0.25&&sat<=0.62&&mx>=90&&mx<=210;
-}
-function isSkinOrOrange(r,g,b){
- let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
- return (h>=5&&h<=38&&sat>=0.18&&sat<=0.70&&r>g&&g>b) || (h>=12&&h<=32&&sat>0.70&&r>170);
-}
+function isWood(r,g,b){let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;return h>=18&&h<=42&&sat>=0.25&&sat<=0.62&&mx>=90&&mx<=210;}
+function isSkinOrOrange(r,g,b){let h=hueOf(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;return (h>=5&&h<=38&&sat>=0.18&&sat<=0.70&&r>g&&g>b) || (h>=12&&h<=32&&sat>0.70&&r>170);}
 function classifyBox(x0,y0,x1,y1){
  let img=document.getElementById('preview'); let W=480,H=Math.round(480*img.naturalHeight/img.naturalWidth);
  let c=document.createElement('canvas');c.width=W;c.height=H;let ctx=c.getContext('2d');ctx.drawImage(img,0,0,W,H);
